@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 03 di YouTube (17 menit)](https://youtu.be/3XF9_5E5pFI) · juga dalam [bahasa Inggris](https://youtu.be/ceOJjlvh7ho)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 1:** Fondasi
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 01
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
