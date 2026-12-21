@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 03 on YouTube (17 min)](https://youtu.be/ceOJjlvh7ho) · also in [Bahasa Indonesia](https://youtu.be/3XF9_5E5pFI)
+
 > **Track:** Core month · **Level:** Basic · **Part 1:** Foundations
 > **Time:** 60 minutes · **Prerequisite lunches:** 01
 > **AZ-900 skill area:** Describe Azure architecture and services
