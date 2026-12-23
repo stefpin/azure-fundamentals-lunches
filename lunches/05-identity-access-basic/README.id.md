@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 05 di YouTube (20 menit)](https://youtu.be/d4CnTm57jKU) · juga dalam [bahasa Inggris](https://youtu.be/vFeAcViH3hU)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 1:** Fondasi
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 04
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -118,7 +120,7 @@ Kata sandi saja itu lemah: orang memakai ulang kata sandi yang sama di banyak te
 Dua fakta membuat MFA kini tidak bisa dihindari di Azure:
 
 - **Security defaults** otomatis aktif di tenant baru. Fitur ini mewajibkan setiap pengguna mendaftar MFA (sejak Juli 2024 tidak ada lagi masa tenggang 14 hari), mewajibkan MFA untuk administrator, memblokir protokol lama (legacy) yang tidak mendukung MFA, dan melindungi sign-in ke portal Azure, Azure CLI, dan Azure PowerShell.
-- **Mandatory MFA untuk Azure** (MFA wajib) diberlakukan Microsoft dalam dua fase: sejak Oktober 2024 untuk sign-in ke portal Azure, Microsoft Entra admin center, dan Intune admin center; lalu — diluncurkan bertahap mulai 1 Oktober 2025 — untuk operasi create, update, dan delete melalui Azure CLI, PowerShell, alat infrastructure as code (*infrastruktur sebagai kode*), dan REST API (antarmuka pemrograman Azure). Workload identity (identitas untuk aplikasi dan otomasi) — managed identity dan service principal — tidak terkena aturan ini. Itu satu alasan lagi untuk tidak pernah menjalankan otomasi dengan akun milik seseorang.
+- **Mandatory MFA untuk Azure** (MFA wajib) diberlakukan Microsoft dalam dua fase: sejak Oktober 2024 untuk sign-in ke portal Azure, Microsoft Entra admin center, dan Intune admin center; lalu sejak Oktober 2025 untuk operasi create, update, dan delete melalui Azure CLI, PowerShell, alat infrastructure as code (*infrastruktur sebagai kode*), dan REST API (antarmuka pemrograman Azure). Workload identity (identitas untuk aplikasi dan otomasi) — managed identity dan service principal — tidak terkena aturan ini. Itu satu alasan lagi untuk tidak pernah menjalankan otomasi dengan akun milik seseorang.
 
 Sign-in **passwordless** melangkah lebih jauh dan menghilangkan kata sandi sama sekali:
 
