@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 05 on YouTube (19 min)](https://youtu.be/vFeAcViH3hU) · also in [Bahasa Indonesia](https://youtu.be/d4CnTm57jKU)
+
 > **Track:** Core month · **Level:** Basic · **Part 1:** Foundations
 > **Time:** 60 minutes · **Prerequisite lunches:** 04
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -116,7 +118,7 @@ Passwords alone are weak: people reuse them, attackers try common ones against t
 Two facts make MFA unavoidable in Azure today:
 
 - **Security defaults** are switched on in new tenants. They require every user to register for MFA (since July 2024 there's no 14-day grace period), require MFA for administrators, block legacy protocols that can't do MFA, and protect sign-ins to the Azure portal, Azure CLI and Azure PowerShell.
-- **Mandatory MFA for Azure** is enforced by Microsoft in two phases: since October 2024 for sign-ins to the Azure portal, Microsoft Entra admin center and Intune admin center, and — rolling out from October 1, 2025 — for create, update and delete operations through the Azure CLI, PowerShell, infrastructure-as-code tools and the REST API. Workload identities — managed identities and service principals — aren't affected, one more reason never to run automation under a person's account.
+- **Mandatory MFA for Azure** is enforced by Microsoft in two phases: since October 2024 for sign-ins to the Azure portal, Microsoft Entra admin center and Intune admin center, and since October 2025 for create, update and delete operations through the Azure CLI, PowerShell, infrastructure-as-code tools and the REST API. Workload identities — managed identities and service principals — aren't affected, one more reason never to run automation under a person's account.
 
 **Passwordless** sign-in goes further and removes the password altogether:
 
