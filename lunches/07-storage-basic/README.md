@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 07 on YouTube (20 min)](https://youtu.be/N7qMUE57hqo) · also in [Bahasa Indonesia](https://youtu.be/aMldYcAO4bs)
+
 > **Track:** Core month · **Level:** Basic · **Part 2:** Core infrastructure
 > **Time:** 60 minutes · **Prerequisite lunches:** 03, 05
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -33,8 +35,8 @@ Dewi opens the storefront server's disk report and winces. Forty thousand produc
 and a folder of price lists for the stores all live on the same physical disk in the room next to the pantry. Pak Budi's
 backup is a USB drive that goes home with him on Friday afternoons — when he remembers.
 
-The finance team adds a twist: tax rules mean invoices must be kept for ten years, but almost nobody opens an invoice
-after the first month. Meanwhile, the product photos are downloaded thousands of times a day, and every store manager
+The finance team adds a twist: tax rules mean invoices must be kept for ten years, in Indonesia, but almost nobody
+opens an invoice after the first month. Meanwhile, the product photos are downloaded thousands of times a day, and every store manager
 wants this week's price list on a shared drive.
 
 Ibu Sari asks the question everyone is avoiding: *"If that room floods, do we lose the photos and the invoices too?"*
@@ -91,8 +93,8 @@ would create a new account and copy the data across.
 | Premium file shares | Azure Files (SMB and NFS) | LRS, ZRS | Fast enterprise file shares, NFS shares |
 | Premium page blobs | Page blobs only | LRS, ZRS | Specialised disk-style workloads |
 
-Older account kinds — general-purpose v1 and legacy Blob Storage accounts — are being retired; upgrade them to
-general-purpose v2 rather than creating new ones. Managed disks for virtual machines (Lunch 06) also use Azure Storage
+Older account kinds — general-purpose v1 and legacy Blob Storage accounts — were retired in October 2026; use
+general-purpose v2 instead. Managed disks for virtual machines (Lunch 06) also use Azure Storage
 under the hood, but you manage them as disk resources, not through a storage account.
 
 ### 2. Redundancy: how many copies, and where
@@ -128,8 +130,8 @@ the secondary is complete. The read-access variants, **RA-GRS** and **RA-GZRS**,
 only after a failover; with RA-GRS or RA-GZRS, apps can read the secondary copy immediately.
 
 There is a catch for Nusantara Retail. Geo-redundancy depends on a **paired region**, and Indonesia Central (Jakarta)
-has no pair. At the time of writing that leaves LRS and ZRS there; if you need an off-region copy, you replicate the data
-yourself — for example with object replication or a backup to Southeast Asia (Lunches 17 and 24). Always check which
+has no pair. At the time of writing that leaves LRS and ZRS there; if you need an off-region copy, and your rules allow data
+abroad, you replicate the data yourself — for example with object replication or a backup to Southeast Asia (Lunches 17 and 24). Always check which
 options your region offers.
 
 ```mermaid
@@ -147,8 +149,9 @@ flowchart TD
 
 > [!WARNING]
 > **Redundancy is not backup.** Every copy reflects the same current state: if someone deletes or overwrites an invoice,
-> all three (or six) copies change within moments. Protection against mistakes and ransomware comes from soft delete,
-> versioning, immutability and backups — the heart of Lunch 24 and Lunch 17.
+> the copies in your region change at once, and those in a paired region usually minutes later. Protection against
+> mistakes and ransomware comes from soft delete, versioning, immutability and backups — the heart of Lunch 24 and
+> Lunch 17. The Azure portal turns on blob soft delete for new accounts; the Azure CLI and PowerShell don't.
 
 ### 3. Blob access tiers: paying for storage or paying for access
 
@@ -259,7 +262,7 @@ Choosing a tool is mostly a question of *how much* data, *how often* and *how go
 - **Azure Data Box** ships you a rugged, encrypted device when the network is the bottleneck. Microsoft recommends it
   for transfers larger than about 40 TB with limited connectivity. At the time of writing, the next-generation devices
   hold 120 TB or 525 TB, and **Data Box Disk** sends up to five 8 TB SSDs per order (import only). Data Box Heavy has
-  been retired.
+  been retired. Check your region first: at the time of writing, Data Box is offered in Singapore, but not in Indonesia.
 
 | Tool | Best for | Interface | Example at Nusantara Retail |
 |---|---|---|---|
@@ -267,11 +270,12 @@ Choosing a tool is mostly a question of *how much* data, *how often* and *how go
 | Storage Explorer | Browsing many accounts | Desktop app | Finance checks archived invoices |
 | AzCopy | Bulk or scheduled copies | Command line | Nightly upload of new photos |
 | Azure File Sync | Hybrid file servers | Agent on Windows Server | Head-office share synced to Azure |
-| Data Box family | Tens or hundreds of TB offline | Shipped device | Scanned paper archive from Surabaya |
+| Data Box family | Tens or hundreds of TB offline, where it is offered | Shipped device | Scanned documents from a partner's warehouse in Singapore |
 
 Some quick arithmetic shows why Data Box exists. Ten terabytes over a 100 Mbps link running flat out takes about nine
-days; fifty terabytes over 50 Mbps takes about three months. For moving whole servers, apps and databases, Azure
-Migrate is the starting point, but that is a story for another lunch.
+days; fifty terabytes over 50 Mbps takes about three months. Where Data Box isn't offered, a faster line can do
+the job: sixty terabytes take 111 days at 50 Mbps, but less than six days over a rented 1 Gbps line. To move whole
+servers, databases and apps, start with Azure Migrate.
 
 ### 6. How it fits together for Nusantara Retail
 
@@ -281,15 +285,17 @@ Indonesia Central for data-residency reasons:
 - **Product photos** go into a general-purpose v2 account with **ZRS** and the hot tier. If one zone fails, the website
   keeps loading images. Smart tier could later cool down photos of discontinued products automatically.
 - **Invoices** are the interesting case. Finance wants them cheap and safe from a datacenter fire. ZRS survives the
-  fire but can't use archive; LRS can use archive but lives in one building. You propose ZRS with the cold tier, plus a
-  replicated copy in Southeast Asia once Lunch 24 adds the protection features — and you write the trade-off down.
+  fire but can't use archive; LRS can use archive but lives in one building. You propose ZRS with the cold tier, in
+  Indonesia for all ten years. Once Lunch 24 adds the protection features, a replicated copy in Southeast Asia can follow,
+  but only if finance and legal agree — and you write the trade-off down.
 - **Store price lists** move to an **Azure Files** share. Pak Budi installs Azure File Sync on the head-office server, so
   staff keep their familiar drive letter while the master copy lives in Azure.
 - **Access** uses Entra ID everywhere. The storefront app gets a managed identity with Storage Blob Data Reader
   (Lunch 15). When Rizky, the contractor, needs one invoice, Dewi sends a read-only **user delegation SAS** that expires
   in an hour. Anonymous access stays off, and the minimum TLS version is 1.2.
 - **Migration** of the existing 3 TB of photos runs with AzCopy over the office line in a few days. The 60 TB of
-  scanned paper invoices from the old Surabaya warehouse ships on a Data Box instead.
+  scanned paper invoices from the old Surabaya warehouse follows with AzCopy too, over a rented 1 Gbps line, because Data
+  Box isn't offered in Indonesia.
 
 > [!NOTE]
 > **Pause and think:** Finance asks for the cheapest possible storage for ten years of invoices, kept in Indonesia,
@@ -354,13 +360,14 @@ What to watch for:
    Blob Data Reader or Contributor — and a new role assignment can take a few minutes to take effect.
 
    </details>
-5. A warehouse in Surabaya has 50 TB of scanned documents on a NAS and a 50 Mbps internet line. What is the most
+5. A warehouse in Singapore has 50 TB of scanned documents on a NAS and a 50 Mbps internet line. What is the most
    practical way to get the data into Azure?
    <details><summary>Show answer</summary>
 
    Order an **Azure Data Box**, copy the data locally and ship it back; then use AzCopy or a similar tool for files that
    change afterwards. Over 50 Mbps the upload would take roughly three months, and Data Box is designed for tens of
-   terabytes with limited bandwidth.
+   terabytes with limited bandwidth. In Indonesia, where Data Box isn't offered at the time of writing, you would rent a
+   faster line and use AzCopy instead.
 
    </details>
 
@@ -374,8 +381,8 @@ What to watch for:
   archive needs hours of rehydration.
 - Prefer Microsoft Entra ID with data roles; when you must share a link, use a short-lived user delegation SAS, and keep
   anonymous access off.
-- Pick the data-movement tool by size and bandwidth: portal or Storage Explorer for small jobs, AzCopy for scripts and
-  bulk, Azure File Sync for hybrid file servers, Data Box for tens of terabytes.
+- Pick the data-movement tool by size, bandwidth and region: portal or Storage Explorer for small jobs, AzCopy for
+  scripts and bulk, Azure File Sync for hybrid file servers, Data Box for tens of terabytes where it is offered.
 
 ## 🗒️ Field notes from Stefanus
 
