@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 06 on YouTube (20 min)](https://youtu.be/3f44XBEsXy8) · also in [Bahasa Indonesia](https://youtu.be/l88Vultrces)
+
 > **Track:** Core month · **Level:** Basic · **Part 2:** Core infrastructure
 > **Time:** 60 minutes · **Prerequisite lunches:** 01, 03, 04
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -147,7 +149,7 @@ spends them. One credit is roughly one vCPU running at 100% for one minute. A `S
 20%, starts with 60 credits, earns up to 24 credits an hour while idle and can bank up to 576. If both vCPUs run flat
 out, it spends about 1.6 credits per minute, so a brand-new VM can sprint for roughly 35–40 minutes. When the credits
 run out, Azure throttles it back to the baseline until it earns more. That suits the storefront — mostly quiet, with
-short peaks — but not a three-hour report that keeps the CPU busy. Watch the **CPU Credits Remaining** metric. One more
+short peaks — but not hours of heavy work on a VM that hasn't saved up. Watch the **CPU Credits Remaining** metric. One more
 note: the original B-series sizes (such as B1s) are End of Life — since July 2026 new subscriptions can't deploy them,
 and they retire on November 15, 2028 — so new designs use Bsv2, Basv2 or Bpsv2.
 
@@ -168,8 +170,8 @@ Every VM disk is a **managed disk**: Azure stores and replicates it for you, and
 
 You pay for the provisioned size, rounded up to the next size tier, whether the disk is full or empty. Standard SSD
 and Premium SSD also come in zone-redundant (ZRS) versions. Disk choice even affects the uptime promise: at the time of
-writing (October 2026), a single VM whose disks are all Premium SSD or Ultra Disk has a 99.9% connectivity SLA, Standard
-SSD gives 99.5% and Standard HDD only 95% — check the
+writing (October 2026), a single VM with a Premium SSD OS disk, and Premium SSD, Premium SSD v2 or Ultra Disk data disks,
+has a 99.9% connectivity SLA; Standard SSD gives 99.5% and Standard HDD only 95% — check the
 [service level agreements](https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services)
 for current figures.
 
@@ -330,8 +332,8 @@ What to watch for:
    host capacity that the compute meter charges for.
 
    </details>
-2. A nightly sales report keeps both vCPUs of a `Standard_B2ats_v2` VM at 100% for three hours. After about 40 minutes
-   it becomes painfully slow. Why, and what would you change?
+2. On a newly created `Standard_B2ats_v2` VM, a sales report keeps both vCPUs at 100% for three hours. After about
+   40 minutes it becomes painfully slow. Why, and what would you change?
    <details><summary>Show answer</summary>
 
    The VM used up its CPU credits and was throttled to its 20% baseline. Use a non-burstable size such as a D-series
