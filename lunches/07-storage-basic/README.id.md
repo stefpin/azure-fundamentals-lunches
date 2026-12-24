@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 07 di YouTube (20 menit)](https://youtu.be/aMldYcAO4bs) · juga dalam [bahasa Inggris](https://youtu.be/N7qMUE57hqo)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 2:** Infrastruktur inti
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 03, 05
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -34,8 +36,8 @@ tujuh tahun, dan satu folder daftar harga untuk toko-toko cabang, semuanya tingg
 ruangan sebelah pantry. Cadangan (backup) versi Pak Budi adalah sebuah flashdisk USB yang ikut pulang bersamanya setiap
 Jumat sore — itu pun kalau beliau ingat.
 
-Tim keuangan menambah satu bumbu cerita: aturan pajak mewajibkan faktur disimpan selama sepuluh tahun, padahal hampir
-tidak ada yang membuka faktur lagi setelah bulan pertama. Sementara itu, foto produk diunduh ribuan kali sehari, dan
+Tim keuangan menambah satu bumbu cerita: aturan pajak mewajibkan faktur disimpan selama sepuluh tahun di
+Indonesia, padahal hampir tidak ada yang membuka faktur lagi setelah bulan pertama. Sementara itu, foto produk diunduh ribuan kali sehari, dan
 setiap kepala toko ingin daftar harga minggu ini tersedia di sebuah drive bersama.
 
 Ibu Sari lalu melontarkan pertanyaan yang sejak tadi dihindari semua orang: *"Kalau ruangan itu kebanjiran, apakah foto
@@ -101,8 +103,8 @@ kecepatan. Jenis account tidak bisa diubah belakangan — Anda harus membuat acc
 | Premium file shares | Azure Files (SMB dan NFS) | LRS, ZRS | File share perusahaan yang cepat, share NFS |
 | Premium page blobs | Hanya page blob | LRS, ZRS | Beban kerja khusus bergaya disk |
 
-Jenis account lama — general-purpose v1 dan account Blob Storage versi legacy — sedang dipensiunkan; upgrade ke
-general-purpose v2 alih-alih membuat yang baru. Managed disk untuk virtual machine (*komputer virtual*) dari Makan Siang
+Jenis account lama — general-purpose v1 dan account Blob Storage versi legacy — sudah dipensiunkan pada Oktober 2026;
+gunakan general-purpose v2. Managed disk untuk virtual machine (*komputer virtual*) dari Makan Siang
 06 juga memakai Azure Storage di balik layar, tetapi Anda mengelolanya sebagai resource disk, bukan lewat storage account.
 
 ### 2. Redundansi: berapa salinan, dan di mana
@@ -150,7 +152,8 @@ bisa dilanjutkan hanya setelah failover; dengan RA-GRS atau RA-GZRS, aplikasi bi
 
 Ada satu jebakan untuk Nusantara Retail. Geo-redundancy bergantung pada **region pasangan** (paired region), sedangkan
 Indonesia Central (Jakarta) tidak punya pasangan. Saat tulisan ini dibuat, pilihan yang tersisa di sana hanya LRS dan
-ZRS; kalau Anda butuh salinan di luar region, Anda harus mereplikasi datanya sendiri — misalnya dengan object
+ZRS; kalau Anda butuh salinan di luar region, dan aturan Anda mengizinkan data ke luar negeri, Anda harus mereplikasi
+datanya sendiri — misalnya dengan object
 replication atau backup ke Southeast Asia (Makan Siang 17 dan 24). Selalu periksa opsi apa saja yang ditawarkan region
 Anda.
 
@@ -169,9 +172,10 @@ flowchart TD
 
 > [!WARNING]
 > **Redundansi bukan cadangan (backup).** Setiap salinan mencerminkan kondisi terkini yang sama: kalau seseorang
-> menghapus atau menimpa sebuah faktur, ketiga (atau keenam) salinannya ikut berubah dalam sekejap. Perlindungan dari
-> kesalahan manusia dan ransomware datang dari soft delete, versioning, immutability, dan backup — inti dari Makan
-> Siang 24 dan Makan Siang 17.
+> menghapus atau menimpa sebuah faktur, salinan di region Anda berubah seketika, dan salinan di region pasangan biasanya
+> menyusul beberapa menit kemudian. Perlindungan dari kesalahan manusia dan ransomware datang dari soft delete,
+> versioning, immutability, dan backup — inti dari Makan Siang 24 dan Makan Siang 17. Portal Azure otomatis mengaktifkan
+> soft delete untuk blob di account baru; Azure CLI dan PowerShell tidak.
 
 ### 3. Access tier blob: membayar untuk menyimpan atau membayar untuk mengakses
 
@@ -308,7 +312,8 @@ Anda*.
 - **Azure Data Box** mengirimkan perangkat yang tangguh dan terenkripsi ke tempat Anda ketika jaringan menjadi
   hambatannya. Microsoft merekomendasikannya untuk transfer di atas sekitar 40 TB dengan konektivitas terbatas. Saat
   tulisan ini dibuat, perangkat generasi terbaru berkapasitas 120 TB atau 525 TB, dan **Data Box Disk** mengirim
-  hingga lima SSD 8 TB per pesanan (khusus impor). Data Box Heavy sudah dipensiunkan.
+  hingga lima SSD 8 TB per pesanan (khusus impor). Data Box Heavy sudah dipensiunkan. Periksa dulu region
+  Anda: saat tulisan ini dibuat, Data Box tersedia di Singapura, tetapi tidak di Indonesia.
 
 | Alat | Paling cocok untuk | Antarmuka | Contoh di Nusantara Retail |
 |---|---|---|---|
@@ -316,13 +321,14 @@ Anda*.
 | Storage Explorer | Menjelajahi banyak account | Aplikasi desktop | Tim keuangan memeriksa faktur yang diarsipkan |
 | AzCopy | Penyalinan massal atau terjadwal | Command line | Unggahan foto baru setiap malam |
 | Azure File Sync | File server hibrida | Agent di Windows Server | Share kantor pusat disinkronkan ke Azure |
-| Keluarga Data Box | Puluhan atau ratusan TB secara offline | Perangkat yang dikirim | Arsip kertas hasil pindaian dari Surabaya |
+| Keluarga Data Box | Puluhan atau ratusan TB secara offline, di tempat yang menyediakannya | Perangkat yang dikirim | Dokumen hasil pindaian dari gudang mitra di Singapura |
 
 Hitungan cepat menunjukkan mengapa Data Box ada. Sepuluh terabyte lewat jalur 100 Mbps yang dipakai penuh tanpa henti
 butuh sekitar sembilan hari; lima puluh terabyte lewat 50 Mbps butuh sekitar tiga bulan. Ibaratnya pindah rumah: satu
 kardus bisa dibawa naik ojek, tetapi isi satu rumah butuh truk ekspedisi — kalau dipaksa naik motor, Anda akan
-bolak-balik berbulan-bulan. Untuk memindahkan server, aplikasi, dan database secara utuh, titik awalnya adalah Azure
-Migrate, tetapi itu cerita untuk makan siang lain.
+bolak-balik berbulan-bulan. Kalau Data Box tidak tersedia, jalur yang lebih cepat bisa menggantikannya: enam puluh
+terabyte butuh 111 hari lewat 50 Mbps, tetapi kurang dari enam hari lewat jalur sewaan 1 Gbps. Untuk memindahkan
+server, database, dan aplikasi secara utuh, mulailah dari Azure Migrate.
 
 ### 6. Bagaimana semuanya menyatu untuk Nusantara Retail
 
@@ -333,8 +339,9 @@ asumsi data produksi tetap di Indonesia Central demi residensi data (data harus 
   tetap bisa memuat gambar. Kelak, smart tier bisa otomatis "mendinginkan" foto produk yang sudah tidak dijual.
 - **Faktur** adalah kasus yang menarik. Tim keuangan ingin biayanya murah sekaligus aman dari kebakaran pusat data.
   ZRS selamat dari kebakaran tetapi tidak bisa memakai archive; LRS bisa memakai archive tetapi hanya tinggal di satu
-  gedung. Anda mengusulkan ZRS dengan tier cold, ditambah salinan hasil replikasi di Southeast Asia setelah Makan
-  Siang 24 menambahkan fitur-fitur perlindungannya — dan Anda mencatat kompromi (trade-off) itu secara tertulis.
+  gedung. Anda mengusulkan ZRS dengan tier cold, di Indonesia selama sepuluh tahun penuh. Setelah Makan Siang 24
+  menambahkan fitur-fitur perlindungannya, salinan hasil replikasi di Southeast Asia bisa menyusul, tetapi hanya kalau
+  tim keuangan dan bagian hukum setuju — dan Anda mencatat kompromi (trade-off) itu secara tertulis.
 - **Daftar harga toko** pindah ke sebuah share **Azure Files**. Pak Budi memasang Azure File Sync di server kantor
   pusat, sehingga staf tetap memakai huruf drive yang sudah biasa mereka pakai, sementara salinan induknya tinggal di
   Azure.
@@ -342,7 +349,8 @@ asumsi data produksi tetap di Indonesia Central demi residensi data (data harus 
   Reader (Makan Siang 15). Ketika Rizky, sang kontraktor, butuh satu faktur, Dewi mengirim **user delegation SAS**
   hanya-baca yang kedaluwarsa dalam satu jam. Akses anonim tetap mati, dan minimum TLS version-nya 1.2.
 - **Migrasi** 3 TB foto yang sudah ada berjalan dengan AzCopy lewat jaringan kantor dalam beberapa hari. Adapun
-  60 TB faktur kertas hasil pindaian dari gudang lama di Surabaya dikirim dengan Data Box.
+  60 TB faktur kertas hasil pindaian dari gudang lama di Surabaya menyusul, juga dengan AzCopy, lewat jalur sewaan
+  1 Gbps, karena Data Box tidak tersedia di Indonesia.
 
 > [!NOTE]
 > **Renungkan sejenak:** Tim keuangan meminta penyimpanan semurah mungkin untuk faktur sepuluh tahun, tetap di
@@ -412,13 +420,14 @@ Yang perlu diperhatikan:
    berlaku.
 
    </details>
-5. Sebuah gudang di Surabaya menyimpan 50 TB dokumen hasil pindaian di NAS (network-attached storage) dan hanya punya
+5. Sebuah gudang di Singapura menyimpan 50 TB dokumen hasil pindaian di NAS (network-attached storage) dan hanya punya
    jalur internet 50 Mbps. Apa cara paling praktis untuk memasukkan data itu ke Azure?
    <details><summary>Lihat jawaban</summary>
 
    Pesan **Azure Data Box**, salin datanya secara lokal, lalu kirim kembali perangkatnya; setelah itu gunakan AzCopy
    atau alat serupa untuk file yang berubah sesudahnya. *Alasannya:* lewat 50 Mbps, unggahannya akan makan waktu
-   kira-kira tiga bulan, dan Data Box memang dirancang untuk puluhan terabyte dengan bandwidth terbatas.
+   kira-kira tiga bulan, dan Data Box memang dirancang untuk puluhan terabyte dengan bandwidth terbatas. Di
+   Indonesia, tempat Data Box tidak tersedia saat tulisan ini dibuat, sewa jalur yang lebih cepat dan gunakan AzCopy.
 
    </details>
 
@@ -432,8 +441,9 @@ Yang perlu diperhatikan:
   180 hari, dan archive butuh rehidrasi berjam-jam.
 - Utamakan Microsoft Entra ID dengan data role; kalau terpaksa berbagi tautan, gunakan user delegation SAS yang
   berumur pendek, dan biarkan akses anonim tetap mati.
-- Pilih alat pemindahan data berdasarkan ukuran dan bandwidth: portal atau Storage Explorer untuk pekerjaan kecil,
-  AzCopy untuk skrip dan data massal, Azure File Sync untuk file server hibrida, Data Box untuk puluhan terabyte.
+- Pilih alat pemindahan data berdasarkan ukuran, bandwidth, dan region: portal atau Storage Explorer untuk pekerjaan
+  kecil, AzCopy untuk skrip dan data massal, Azure File Sync untuk file server hibrida, Data Box untuk puluhan terabyte
+  di tempat yang menyediakannya.
 
 ## 🗒️ Catatan lapangan dari Stefanus
 
