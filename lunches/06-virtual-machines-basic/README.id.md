@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 06 di YouTube (20 menit)](https://youtu.be/l88Vultrces) · juga dalam [bahasa Inggris](https://youtu.be/3f44XBEsXy8)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 2:** Infrastruktur inti
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 01, 03, 04
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -113,7 +115,7 @@ Ada dua pelajaran praktis dari tabel ini. Pertama, jika Anda membiarkan `az vm c
 | **M** — very large memory | RAM berukuran terabyte | SAP HANA, database in-memory yang sangat besar | Tidak dibutuhkan — cukup untuk diketahui |
 | **N** — GPU | Prosesor grafis (graphics processing unit) NVIDIA atau AMD | Training dan inference AI, rendering, workstation grafis | Model pengenalan gambar |
 
-Size **burstable seri B** layak dibahas lebih dalam, karena murah dan mudah disalahgunakan. Setiap size punya **baseline** — porsi vCPU yang selalu boleh dipakai. Saat pemakaian di bawah baseline, VM menabung **CPU credit**; saat di atasnya, VM membelanjakan credit itu. Satu credit kira-kira setara satu vCPU yang berjalan 100% selama satu menit. Sebuah `Standard_B2ats_v2` punya baseline 20%, mulai dengan 60 credit, mengumpulkan hingga 24 credit per jam saat menganggur, dan bisa menabung hingga 576. Jika kedua vCPU-nya bekerja habis-habisan, VM menghabiskan sekitar 1,6 credit per menit, sehingga VM yang baru dibuat bisa berlari kencang sekitar 35–40 menit. Ketika credit-nya habis, Azure menurunkan kecepatannya (throttle) kembali ke baseline sampai VM mengumpulkan credit lagi. Ibaratnya uang saku dan celengan: baseline adalah uang saku harian yang selalu ada, sedangkan credit adalah isi celengan dari hari-hari yang hemat. Saat ada keperluan besar, celengan dipecah; kalau celengan kosong, Anda kembali hidup dari uang saku saja. Pola ini cocok untuk toko online — sebagian besar waktu sepi, dengan puncak singkat — tetapi tidak untuk laporan tiga jam yang terus menyibukkan CPU. Pantau metrik **CPU Credits Remaining**. Satu catatan lagi: size seri B generasi awal (seperti B1s) sudah berstatus End of Life — sejak Juli 2026 subscription baru tidak bisa men-deploy-nya, dan size itu pensiun pada 15 November 2028 — sehingga rancangan baru memakai Bsv2, Basv2, atau Bpsv2.
+Size **burstable seri B** layak dibahas lebih dalam, karena murah dan mudah disalahgunakan. Setiap size punya **baseline** — porsi vCPU yang selalu boleh dipakai. Saat pemakaian di bawah baseline, VM menabung **CPU credit**; saat di atasnya, VM membelanjakan credit itu. Satu credit kira-kira setara satu vCPU yang berjalan 100% selama satu menit. Sebuah `Standard_B2ats_v2` punya baseline 20%, mulai dengan 60 credit, mengumpulkan hingga 24 credit per jam saat menganggur, dan bisa menabung hingga 576. Jika kedua vCPU-nya bekerja habis-habisan, VM menghabiskan sekitar 1,6 credit per menit, sehingga VM yang baru dibuat bisa berlari kencang sekitar 35–40 menit. Ketika credit-nya habis, Azure menurunkan kecepatannya (throttle) kembali ke baseline sampai VM mengumpulkan credit lagi. Ibaratnya uang saku dan celengan: baseline adalah uang saku harian yang selalu ada, sedangkan credit adalah isi celengan dari hari-hari yang hemat. Saat ada keperluan besar, celengan dipecah; kalau celengan kosong, Anda kembali hidup dari uang saku saja. Pola ini cocok untuk toko online — sebagian besar waktu sepi, dengan puncak singkat — tetapi tidak untuk kerja berat berjam-jam di VM yang belum sempat menabung. Pantau metrik **CPU Credits Remaining**. Satu catatan lagi: size seri B generasi awal (seperti B1s) sudah berstatus End of Life — sejak Juli 2026 subscription baru tidak bisa men-deploy-nya, dan size itu pensiun pada 15 November 2028 — sehingga rancangan baru memakai Bsv2, Basv2, atau Bpsv2.
 
 > [!TIP]
 > Sebelum memilih, tampilkan daftar size yang benar-benar bisa dipakai subscription Anda di sebuah region:
@@ -132,7 +134,7 @@ Setiap disk VM adalah **managed disk**: Azure yang menyimpan dan mereplikasinya 
 
 Sekadar penjelasan singkatannya: HDD (hard disk drive) adalah disk dengan piringan berputar, SSD (solid-state drive) adalah penyimpanan flash yang jauh lebih cepat, dan IOPS (input/output operations per second) adalah jumlah operasi baca-tulis (I/O) per detik.
 
-Anda membayar ukuran yang Anda pesan (provisioned), dibulatkan ke atas ke tingkatan ukuran berikutnya, entah disknya penuh atau kosong. Standard SSD dan Premium SSD juga tersedia dalam versi zone-redundant (ZRS, zone-redundant storage). Pilihan disk bahkan memengaruhi janji uptime: saat tulisan ini dibuat (Oktober 2026), satu VM yang semua disknya Premium SSD atau Ultra Disk mendapat SLA (service level agreement, janji tingkat layanan) konektivitas 99,9%, Standard SSD memberi 99,5%, dan Standard HDD hanya 95% — periksa
+Anda membayar ukuran yang Anda pesan (provisioned), dibulatkan ke atas ke tingkatan ukuran berikutnya, entah disknya penuh atau kosong. Standard SSD dan Premium SSD juga tersedia dalam versi zone-redundant (ZRS, zone-redundant storage). Pilihan disk bahkan memengaruhi janji uptime: saat tulisan ini dibuat (Oktober 2026), satu VM dengan OS disk Premium SSD, dan data disk Premium SSD, Premium SSD v2, atau Ultra Disk, mendapat SLA (service level agreement, janji tingkat layanan) konektivitas 99,9%; Standard SSD memberi 99,5%, dan Standard HDD hanya 95% — periksa
 [perjanjian tingkat layanan (SLA)](https://www.microsoft.com/licensing/docs/view/Service-Level-Agreements-SLA-for-Online-Services)
 untuk angka terbaru.
 
@@ -266,7 +268,7 @@ Yang perlu diperhatikan:
    deallocation yang melepaskan kapasitas host yang ditagih oleh meteran compute.
 
    </details>
-2. Sebuah laporan penjualan malam hari membuat kedua vCPU pada VM `Standard_B2ats_v2` bekerja 100% selama tiga jam. Setelah
+2. Pada VM `Standard_B2ats_v2` yang baru dibuat, sebuah laporan penjualan membuat kedua vCPU bekerja 100% selama tiga jam. Setelah
    sekitar 40 menit, VM menjadi sangat lambat. Mengapa, dan apa yang akan Anda ubah?
    <details><summary>Lihat jawaban</summary>
 
