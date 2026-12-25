@@ -330,10 +330,10 @@ nslookup "www.$ZONE" || true
 Rizky "tightens security" on a Friday afternoon. Add his rule:
 
 ```bash
-az network nsg rule create -g "$RG" --nsg-name nsg-app -n Deny-Web-Subnet \
-  --priority 90 --direction Inbound --access Deny --protocol '*' \
+az network nsg rule create -g "$RG" --nsg-name nsg-web -n Deny-App-Subnet \
+  --priority 200 --direction Outbound --access Deny --protocol '*' \
   --source-address-prefixes 10.20.1.0/24 --source-port-ranges '*' \
-  --destination-address-prefixes '*' --destination-port-ranges '*' --output none
+  --destination-address-prefixes 10.20.2.0/24 --destination-port-ranges '*' --output none
 ```
 
 Wait about 30 seconds, then repeat the app call from Task 4:
@@ -347,12 +347,20 @@ it.
 
 <details><summary>Hint and fix</summary>
 
-Run the first IP flow verify test from Task 6 again. It now answers **Deny** with `securityRules/Deny-Web-Subnet`:
-priority 90 is checked before your allow at 100, and the first match wins. Remove the rule (or renumber it above 100
-if Rizky really needs it):
+Run the first IP flow verify test from Task 6 again. It still answers **Allow**: the gate at `vm-app` is fine. So test the
+other end, the way *out* of `vm-web`:
 
 ```bash
-az network nsg rule delete -g "$RG" --nsg-name nsg-app -n Deny-Web-Subnet
+az network watcher test-ip-flow -g "$RG" --vm vm-web --direction Outbound --protocol TCP \
+  --local 10.20.1.4:50000 --remote 10.20.2.4:8080 -o table
+```
+
+This one answers **Deny** with `securityRules/Deny-App-Subnet`: priority 200 on `nsg-web` is checked long before the
+default `AllowVnetOutBound` at 65000, and the first match wins. A packet must pass both gates, so always test both ends.
+Remove the rule:
+
+```bash
+az network nsg rule delete -g "$RG" --nsg-name nsg-web -n Deny-App-Subnet
 run_on vm-web 'curl -s --max-time 5 http://10.20.2.4:8080/ || echo "8080 BLOCKED"'
 ```
 
