@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 08 di YouTube (18 menit)](https://youtu.be/gVRKqcqaVfg) · juga dalam [bahasa Inggris](https://youtu.be/UHH2c5XBmZE)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 2:** Infrastruktur inti
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 01, 06
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -223,9 +225,10 @@ diprediksi, dan bertentangan dengan prinsip Zero Trust (jangan percaya begitu sa
 
 Perilaku default itu sedang dihapus untuk jaringan baru. Virtual network yang dibuat dengan versi API yang dirilis
 setelah **31 Maret 2026** secara default memakai **private subnet** (subnet privat) — subnet tanpa akses internet
-keluar default — dan Azure portal sudah membuat subnet dengan cara itu. VNet yang sudah ada tidak diubah. Di private
-subnet, VM tetap bisa menjangkau resource lain di VNet dan memakai Azure DNS, tetapi tidak bisa menjangkau public
-endpoint (*titik akhir publik*) sampai Anda memberinya **metode outbound yang eksplisit**:
+keluar default — dan Azure portal sudah membuat subnet dengan cara itu. VNet yang sudah ada tidak diubah, dan
+template dengan versi API lama tetap memakai default lama. Di private subnet, VM tetap bisa menjangkau resource lain di
+VNet, Azure DNS, dan Azure Storage di region yang sama, tetapi tidak bisa menjangkau public endpoint lain (*titik akhir
+publik*) sampai Anda memberinya **metode outbound yang eksplisit**:
 
 | Metode | Gunakan ketika | Waspadai |
 |---|---|---|
@@ -240,9 +243,9 @@ Standard (hingga 16) atau sebuah public IP prefix. Setelah itu, setiap VM di sub
 untuk koneksi keluar — tanpa perlu route table. Balasan bisa kembali masuk; koneksi masuk yang tidak diminta tidak akan
 pernah bisa. Ibaratnya sambungan telepon kantor lewat operator: semua karyawan menelepon keluar dengan nomor kantor yang
 sama, tetapi orang luar tidak bisa langsung menelepon ke meja karyawan tertentu. Karena alamat keluarnya statis,
-penyedia pembayaran Nusantara Retail bisa memasukkannya ke allow list (daftar alamat yang diizinkan). NAT gateway
-**Standard** berjalan di satu zone saja; SKU **StandardV2** bersifat zone-redundant dan membutuhkan public IP
-StandardV2. NAT gateway juga lebih diutamakan: koneksi keluar baru dari subnet-nya akan melewatinya, bahkan dari VM
+penyedia pembayaran Nusantara Retail bisa memasukkannya ke allow list (daftar alamat yang diizinkan). Pilih SKU
+**StandardV2**, yang direkomendasikan Microsoft saat ini: harganya sama dengan **Standard**, tetapi zone-redundant,
+sedangkan Standard berjalan di satu zone saja. StandardV2 membutuhkan public IP StandardV2. NAT gateway juga lebih diutamakan: koneksi keluar baru dari subnet-nya akan melewatinya, bahkan dari VM
 yang punya public IP sendiri.
 
 > [!IMPORTANT]
@@ -315,7 +318,8 @@ flowchart LR
 ```
 
 Mari kita telusuri beberapa paket. Permintaan HTTP dari seorang pembeli sampai ke `vm-web` karena `nsg-web` mengizinkan
-TCP 80 dari service tag `Internet` ke `asg-web`. Percobaan SSH Rizky dari sebuah kafe menabrak NSG yang sama, tidak
+TCP 80 dari service tag `Internet` ke `asg-web` (lab ini memakai HTTP biasa; toko sungguhan memakai HTTPS di port 443).
+Percobaan SSH Rizky dari sebuah kafe menabrak NSG yang sama, tidak
 cocok dengan aturan apa pun sebelum `DenyAllInBound`, lalu dibuang; untuk perbaikan sesekali, ia memakai Run Command
 saja. `vm-web` memanggil app tier di port 8080 dan lolos lewat aturan `nsg-app` di prioritas 100. Port lain dari dalam
 VNet menabrak deny di prioritas 4000, jauh sebelum aturan default `AllowVnetInBound` di 65000 sempat tercapai.
@@ -385,12 +389,12 @@ Yang perlu diperhatikan:
    diperiksa mulai dari nomor terkecil, dan kecocokan pertama yang menang, jadi saat ini deny-lah yang cocok lebih dulu.
 
    </details>
-4. Pada Oktober 2026 Anda membuat VNet baru dengan Azure CLI. `vm-app` tidak punya public IP dan NSG-nya hanya berisi
+4. Anda membuat VNet baru di Azure portal. `vm-app` tidak punya public IP dan NSG-nya hanya berisi
    aturan default, tetapi VM itu tidak bisa mengunduh pembaruan. Apa perbaikan yang direkomendasikan?
    <details><summary>Lihat jawaban</summary>
 
-   Pasang NAT gateway dengan public IP Standard di subnet app. *Alasannya:* VNet baru memakai private subnet tanpa
-   default outbound access, dan `AllowInternetOutBound` hanya mengizinkan lalu lintas — aturan itu tidak menciptakan
+   Pasang NAT gateway, idealnya StandardV2, di subnet app. *Alasannya:* subnet baru bersifat privat, tanpa default
+   outbound access, dan `AllowInternetOutBound` hanya mengizinkan lalu lintas — aturan itu tidak menciptakan
    jalur ke internet.
 
    </details>
@@ -435,7 +439,7 @@ Anda membangun jaringan toko online dari ujung ke ujung: sebuah VNet dengan subn
 dan sebuah application security group, VM web yang publik dan VM app yang privat, serta NAT gateway yang memberi app
 tier jalan keluar yang bisa diprediksi. Anda membuktikan setiap aturan dengan lalu lintas sungguhan dan dengan IP flow
 verify, menerbitkan nama `www` dan `shop` di sebuah public DNS zone, lalu merusak app tier dengan aturan deny
-"siluman" berprioritas lebih tinggi (nomornya lebih kecil) — dan menemukannya.
+outbound "siluman" — dan menemukannya.
 
 - ⏱ Sekitar 50 menit · 💲💲 biaya kecil selama resource berjalan · bisa dikerjakan terpisah (tidak perlu lab sebelumnya)
 - 👉 [Mulai Lab 08](../../labs/08-networking-basic/README.id.md)
