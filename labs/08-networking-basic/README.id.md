@@ -340,10 +340,10 @@ nslookup "www.$ZONE" || true
 Pada suatu Jumat sore, Rizky "memperketat keamanan". Tambahkan aturannya:
 
 ```bash
-az network nsg rule create -g "$RG" --nsg-name nsg-app -n Deny-Web-Subnet \
-  --priority 90 --direction Inbound --access Deny --protocol '*' \
+az network nsg rule create -g "$RG" --nsg-name nsg-web -n Deny-App-Subnet \
+  --priority 200 --direction Outbound --access Deny --protocol '*' \
   --source-address-prefixes 10.20.1.0/24 --source-port-ranges '*' \
-  --destination-address-prefixes '*' --destination-port-ranges '*' --output none
+  --destination-address-prefixes 10.20.2.0/24 --destination-port-ranges '*' --output none
 ```
 
 Tunggu sekitar 30 detik, lalu ulangi panggilan ke aplikasi dari Tugas 4:
@@ -357,12 +357,20 @@ perbaiki.
 
 <details><summary>Petunjuk dan perbaikan</summary>
 
-Jalankan lagi tes IP flow verify pertama dari Tugas 6. Kini jawabannya **Deny** dengan `securityRules/Deny-Web-Subnet`:
-prioritas 90 diperiksa sebelum allow Anda di 100, dan kecocokan pertama yang menang. Hapus aturan itu (atau ganti
-nomornya menjadi di atas 100 kalau Rizky memang benar-benar membutuhkannya):
+Jalankan lagi tes IP flow verify pertama dari Tugas 6. Jawabannya masih **Allow**: gerbang di `vm-app` baik-baik saja.
+Jadi uji ujung yang lain, yaitu jalan *keluar* dari `vm-web`:
 
 ```bash
-az network nsg rule delete -g "$RG" --nsg-name nsg-app -n Deny-Web-Subnet
+az network watcher test-ip-flow -g "$RG" --vm vm-web --direction Outbound --protocol TCP \
+  --local 10.20.1.4:50000 --remote 10.20.2.4:8080 -o table
+```
+
+Kali ini jawabannya **Deny** dengan `securityRules/Deny-App-Subnet`: prioritas 200 di `nsg-web` diperiksa jauh sebelum
+aturan default `AllowVnetOutBound` di 65000, dan kecocokan pertama yang menang. Paket harus lolos dari kedua gerbang,
+jadi selalu uji kedua ujungnya. Hapus aturan itu:
+
+```bash
+az network nsg rule delete -g "$RG" --nsg-name nsg-web -n Deny-App-Subnet
 run_on vm-web 'curl -s --max-time 5 http://10.20.2.4:8080/ || echo "8080 BLOCKED"'
 ```
 
