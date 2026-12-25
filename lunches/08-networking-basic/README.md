@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 08 on YouTube (18 min)](https://youtu.be/UHH2c5XBmZE) · also in [Bahasa Indonesia](https://youtu.be/gVRKqcqaVfg)
+
 > **Track:** Core month · **Level:** Basic · **Part 2:** Core infrastructure
 > **Time:** 60 minutes · **Prerequisite lunches:** 01, 06
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -195,9 +197,9 @@ with Zero Trust.
 
 That default is going away for new networks. Virtual networks created with API versions released after **March 31,
 2026** default to **private subnets** — subnets without default outbound internet access — and the Azure portal
-already creates subnets that way. Existing VNets are not changed. In a private subnet a VM can still reach other
-resources in the VNet and use Azure DNS, but it can't reach public endpoints until you give it an **explicit outbound
-method**:
+already creates subnets that way. Existing VNets are not changed, and templates that use an earlier API version keep the
+old default. In a private subnet a VM can still reach other resources in the VNet, Azure DNS, and Azure Storage in the
+same region, but no other public endpoints until you give it an **explicit outbound method**:
 
 | Method | Use it when | Watch out for |
 |---|---|---|
@@ -209,8 +211,9 @@ method**:
 The **NAT gateway** is the method Microsoft recommends for most cases. You attach it to a subnet and give it one or
 more Standard public IPs (up to 16) or a public IP prefix. Every VM in that subnet then uses those addresses for
 outbound connections — no route table needed. Replies come back; unsolicited inbound connections never do. Because the
-outbound address is static, Nusantara Retail's payment provider can add it to an allow list. A **Standard** NAT gateway
-runs in a single zone; the **StandardV2** SKU is zone-redundant and needs StandardV2 public IPs. A NAT gateway also
+outbound address is static, Nusantara Retail's payment provider can add it to an allow list. Choose the
+**StandardV2** SKU, the one Microsoft recommends today: it costs the same as **Standard**, but it is zone-redundant,
+while Standard runs in a single zone. StandardV2 needs StandardV2 public IPs. A NAT gateway also
 takes precedence: new outbound connections from its subnet use it, even from VMs that have their own public IP.
 
 > [!IMPORTANT]
@@ -278,7 +281,7 @@ flowchart LR
 ```
 
 Walk a few packets through it. A shopper's HTTP request reaches `vm-web` because `nsg-web` allows TCP 80 from the
-`Internet` service tag to `asg-web`. Rizky's SSH attempt from a café hits the same NSG, matches nothing before
+`Internet` service tag to `asg-web` (the lab uses plain HTTP; a real shop would use HTTPS on port 443). Rizky's SSH attempt from a café hits the same NSG, matches nothing before
 `DenyAllInBound`, and is dropped; for the occasional fix he uses Run Command instead. `vm-web` calls the app tier on
 port 8080 and passes `nsg-app`'s rule at priority 100. Any other port from inside the VNet hits a deny at priority 4000,
 long before the default `AllowVnetInBound` at 65000 is reached. `vm-app` has no public IP and sits in a private subnet,
@@ -342,12 +345,12 @@ What to watch for:
    checked from the lowest number up, and the first match wins, so the deny currently matches first.
 
    </details>
-4. In October 2026 you create a new VNet with the Azure CLI. `vm-app` has no public IP and its NSG has only the default
+4. You create a new VNet in the Azure portal. `vm-app` has no public IP and its NSG has only the default
    rules, yet it can't download updates. What is the recommended fix?
    <details><summary>Show answer</summary>
 
-   Attach a NAT gateway with a Standard public IP to the app subnet. *Why:* new VNets use private subnets without
-   default outbound access, and `AllowInternetOutBound` only permits traffic — it doesn't create a path to the internet.
+   Attach a NAT gateway, ideally StandardV2, to the app subnet. *Why:* new subnets are private, without default outbound
+   access, and `AllowInternetOutBound` only permits traffic — it doesn't create a path to the internet.
 
    </details>
 5. You created the zone `nusantararetail.co.id` in Azure DNS with a `www` record. `nslookup www.nusantararetail.co.id
@@ -387,7 +390,7 @@ What to watch for:
 You build the storefront network end to end: a VNet with private web and app subnets, NSGs and an application
 security group, a public web VM and a private app VM, and a NAT gateway that gives the app tier a predictable way out.
 You prove each rule with real traffic and with IP flow verify, publish `www` and `shop` names in a public DNS zone, and
-then break the app tier with a sneaky higher-priority deny rule — and find it.
+then break the app tier with a sneaky outbound deny rule — and find it.
 
 - ⏱ About 50 minutes · 💲💲 small charges while running · works on its own (no earlier lab needed)
 - 👉 [Start Lab 08](../../labs/08-networking-basic/README.md)
