@@ -17,7 +17,7 @@ logs to find out why, and fix it. In the optional stretch you scale the plan to 
 
 ```mermaid
 flowchart LR
-  you["You in Cloud Shell"] -->|"az webapp up / az webapp deploy"| app
+  you["You in Cloud Shell"] -->|"az webapp create / az webapp deploy"| app
   subgraph rg["rg-lunch10-&lt;suffix&gt;"]
     plan["App Service plan asp-nusa-&lt;suffix&gt;<br/>Linux · Free F1"]
     app["Web app app-nusa-&lt;suffix&gt;<br/>Python 3.12 · STORE_NAME · HTTPS only"]
@@ -73,43 +73,36 @@ newer Azure CLI shows a different layout, look for the 3.12 line anyway. If 3.12
 > ✅ **Checkpoint:** the group exists and carries the lab tags:
 > `az group show --name "$RG" --query "{name:name, location:location, lunch:tags.lunch}" --output table`
 
-## Task 2 · Deploy with one command
+## Task 2 · Create the web app and deploy the code
 
-`az webapp up` is the shortest path from a folder of code to a running web app. It creates the plan and the app, turns
-on build automation, zips the current folder and deploys it. It must run **from the folder that contains the code**.
-Expect 3–6 minutes, most of it while App Service installs Flask and Gunicorn.
+Three short steps take you from a folder of code to a running web app: create the **plan** (the computers you pay for),
+create the **web app** on that plan, and deploy the code as a **zip** file. Run them from the lab folder. Expect 3–6
+minutes, most of it while App Service installs Flask and Gunicorn.
 
 ```bash
-cd app
-az webapp up \
-  --name "$APP" \
-  --resource-group "$RG" \
-  --plan "$PLAN" \
-  --location "$LOCATION" \
-  --runtime "$RUNTIME" \
-  --sku F1
-cd ..
+# 1. The plan: Linux, Free tier
+az appservice plan create -g "$RG" -n "$PLAN" --location "$LOCATION" --is-linux --sku F1 --output none
+
+# 2. The web app, with Python and build automation switched on
+az webapp create -g "$RG" -n "$APP" --plan "$PLAN" --runtime "$RUNTIME" --output none
+az webapp config appsettings set -g "$RG" -n "$APP" --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true --output none
+sleep 30                           # the new setting restarts the build service; let it finish
+
+# 3. The code: zip it and deploy it
+mkdir -p "$OUT_DIR"
+(cd app && python3 -m zipfile -c "$OUT_DIR/storefront-v1.zip" app.py requirements.txt)
+az webapp deploy -g "$RG" -n "$APP" --src-path "$OUT_DIR/storefront-v1.zip" --type zip
 ```
 
-While it runs, read what it is doing: it creates the plan `asp-nusa-<suffix>` on the Free tier (always Linux for
-Python apps, so there's no operating system to choose), creates the web app with the Python stack, enables the `SCM_DO_BUILD_DURING_DEPLOYMENT` build setting, uploads a zip of the folder and
-prints a summary. On the server, the build system (Oryx) creates a virtual environment and installs `requirements.txt`;
-then App Service finds `app.py` and starts it with Gunicorn. `az webapp up` also saves your choices in `app/.azure/config`
-so that a second run in the same folder needs no parameters.
+While it runs, read what it is doing. The plan `asp-nusa-<suffix>` is a Linux plan on the Free tier, because Python apps
+run on Linux only. The setting `SCM_DO_BUILD_DURING_DEPLOYMENT` tells App Service to build your code after the upload:
+its build system (Oryx) creates a virtual environment and installs `requirements.txt`; then App Service finds `app.py`
+and starts it with Gunicorn. Both files must sit at the root of the zip, which is why the command steps into `app` first.
 
 > [!NOTE]
-> Azure CLI 2.87 (June 2026) formally **deprecated** `az webapp up`. It still works and prints a yellow warning. Scripts
-> should use the explicit commands below, which is what `solution.sh` does. If your CLI no longer has `az webapp up`,
-> use these instead:
->
-> ```bash
-> az appservice plan create -g "$RG" -n "$PLAN" --location "$LOCATION" --is-linux --sku F1 --output none
-> az webapp create -g "$RG" -n "$APP" --plan "$PLAN" --runtime "$RUNTIME" --output none
-> az webapp config appsettings set -g "$RG" -n "$APP" --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true --output none
-> mkdir -p "$OUT_DIR"
-> (cd app && python3 -m zipfile -c "$OUT_DIR/storefront-v1.zip" app.py requirements.txt)
-> az webapp deploy -g "$RG" -n "$APP" --src-path "$OUT_DIR/storefront-v1.zip" --type zip
-> ```
+> Older guides use one command for all of this: `az webapp up`. Microsoft has retired it. From Azure CLI 2.93
+> (November 2026) it stops with an error and creates nothing, so use the three steps above. `solution.sh` uses the same
+> commands.
 
 Now read the app's host name from Azure (new apps can get a longer, unique host name, so don't guess it) and call the
 health endpoint:
@@ -125,8 +118,8 @@ polite error page. That is on purpose; you'll see why in *Break it and fix it*.)
 
 > [!TIP]
 > **Prefer the portal?** *Create a resource › Web App*: Publish **Code**, Runtime stack **Python 3.12**, Operating System
-> **Linux**, your region, Pricing plan **Free F1** › *Review + create*. Then deploy the code with the explicit
-> `az webapp deploy` commands from the note above and continue with Task 3.
+> **Linux**, your region, Pricing plan **Free F1** › *Review + create*. Then run the
+> commands above from `az webapp config appsettings set` onwards and continue with Task 3.
 
 > ✅ **Checkpoint:** `curl` prints `ok`, and
 > `az webapp show -g "$RG" -n "$APP" --query "{state:state, host:defaultHostName}" --output table` shows `Running`.
@@ -252,17 +245,18 @@ bash cleanup.sh
 ```
 
 This deletes the resource group `rg-lunch10-<suffix>` (the plan, the web app and any slot) and removes the local files
-in `~/lab10-out` and `app/.azure`. Nothing is created outside the resource group. Deletion continues in the background
+in `~/lab10-out`. Nothing is created outside the resource group. Deletion continues in the background
 for a few minutes.
 
 ## 🩺 Troubleshooting
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Yellow warning that `az webapp up` is deprecated | Azure CLI 2.87 and later mark the command as deprecated | Expected. The command still works; or use the explicit commands in the Task 2 note |
+| `az webapp up` stops with an error | Microsoft retired the command: from Azure CLI 2.93 it no longer creates or deploys anything | Use the three steps in Task 2 |
+| `Deployment has been stopped due to SCM container restart` | The deployment started while a settings change was still restarting the build service | Wait a minute, then run step 3 of Task 2 again |
 | `Website with given name app-nusa-… already exists.` | Web app names are global and yours is taken | `export LAB10_APP="app-nusa-${SUFFIX}2"`, then `source lab.env` and repeat Task 2 |
 | `This region has quota of 0 instances for your subscription. Try selecting different region or SKU.` | Some trial and student subscriptions have no App Service quota in a region | Run `cleanup.sh`, `export LOCATION=eastasia` (or another region), source both files again and restart the lab |
-| The browser shows the App Service default Python page, not the storefront | The code wasn't deployed, or App Service couldn't find `app.py` | Run Task 2 again from inside the `app` folder; check that `app.py` and `requirements.txt` are at the root of the zip |
+| The browser shows the App Service default Python page, not the storefront | The code wasn't deployed, or App Service couldn't find `app.py` | Run step 3 of Task 2 again from the lab folder; check that `app.py` and `requirements.txt` are at the root of the zip |
 | `:( Application Error` page | The container failed to start | Run `az webapp log tail` and look for a Python traceback; *Diagnose and solve problems* helps too |
 | *"Sorry, the shop is having a moment."* (HTTP 500) | `STORE_NAME` is missing or empty | Run the Task 3 command again |
 | `Error 403 - This web app is stopped.` | The app was stopped, or the Free tier used its 60 CPU minutes for the day | `az webapp start -g "$RG" -n "$APP"`, or wait for the daily quota to reset |
