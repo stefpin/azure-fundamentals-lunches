@@ -187,7 +187,7 @@ svg .badge > text{font-size:12.5px}
         </g>
         <g id="n-api" class="node ext" data-el>
           <rect x="30" y="430" width="160" height="72" rx="12"/>
-          <text x="110" y="462" text-anchor="middle">Payment API</text>
+          <text x="110" y="462" text-anchor="middle">Update server</text>
           <text x="110" y="484" text-anchor="middle" class="small">internet service</text>
         </g>
 
@@ -276,7 +276,7 @@ svg .badge > text{font-size:12.5px}
 [
   {
     "title": "One server, one weak spot",
-    "text": "Nusantara Retail's storefront still lives on one server next to the pantry, so every shopper's request lands on that single machine. When it reboots for patching or simply dies, the shop is closed. That is the director's question: if the server fails, how long can't we sell? Today you replace it with two servers and a load balancer.",
+    "text": "It all began with one server next to the pantry. In Lunch 06 the shop moved to Azure, but it still runs on a single machine: when it reboots for patching or simply dies, the shop is closed. That is the director's question: if the server fails, how long can't we sell? Today you replace it with two servers and a load balancer.",
     "highlight": [
       "n-old"
     ],
@@ -461,7 +461,7 @@ svg .badge > text{font-size:12.5px}
   },
   {
     "title": "Traffic flows around the failure",
-    "text": "New connections now go only to vm-web-1. Shoppers already connected to vm-web-2 keep their open connection until it closes; everyone else is sent to zone 1. The same happens if all of zone 2 loses power: the zone-redundant frontend keeps answering from the surviving zones, and the shop stays open.",
+    "text": "New connections now go only to vm-web-1. An open connection is never moved: a shopper whose connection breaks simply tries again and lands in zone 1. The same happens if all of zone 2 loses power: the zone-redundant frontend keeps answering from the surviving zones, and the shop stays open.",
     "view": "0 0 960 560",
     "dim": [
       "n-vm2",
@@ -556,7 +556,7 @@ svg .badge > text{font-size:12.5px}
   },
   {
     "title": "The servers can't get out",
-    "text": "Now the other direction. vm-web-1 must download security updates and call the payment provider. But the subnet is private, and the load-balancing rule was created with outbound SNAT disabled. With no explicit outbound method, the request goes nowhere. The website still looks healthy, so this failure hides until updates or payments start failing.",
+    "text": "Now the other direction. vm-web-1 must download security updates. But the subnet is private, and the load-balancing rule was created with outbound SNAT disabled. With no explicit outbound method, the request goes nowhere. The website still looks healthy, so this failure hides until the updates start failing.",
     "show": [
       "n-api",
       "w-out1",
@@ -582,7 +582,7 @@ svg .badge > text{font-size:12.5px}
   },
   {
     "title": "An outbound rule opens the way",
-    "text": "An outbound rule translates the servers' private addresses to the frontend IP: that is SNAT. Each VM gets a fixed share of source ports, here 10,000 of the roughly 64,000 one public IP offers. The payment provider sees one known address it can put on its allow list. For many VMs or heavy outbound traffic, a NAT gateway scales better.",
+    "text": "An outbound rule translates the servers' private addresses to the frontend IP: that is SNAT. Each VM gets a fixed share of source ports, here 10,000 of the roughly 64,000 one public IP offers. The update server sees one known address: the frontend IP. For many VMs or heavy outbound traffic, a NAT gateway scales better.",
     "show": [
       "b-out",
       "w-out2",
@@ -670,7 +670,7 @@ svg .badge > text{font-size:12.5px}
   "steps": [
    {
     "title": "Satu server, satu titik lemah",
-    "text": "Toko online Nusantara Retail masih tinggal di satu server di samping pantry, sehingga setiap request pembeli mendarat di mesin yang sama. Saat server itu di-restart untuk patching, atau mati begitu saja, toko tutup. Itulah pertanyaan sang direktur: kalau server itu mati, berapa lama kita tidak bisa jualan? Hari ini Anda menggantinya dengan dua server dan sebuah load balancer."
+    "text": "Semuanya bermula dari satu server di samping pantry. Di Makan Siang 06 tokonya pindah ke Azure, tetapi masih berjalan di satu mesin: saat mesin itu di-restart untuk patching, atau mati begitu saja, toko tutup. Itulah pertanyaan sang direktur: kalau server itu mati, berapa lama kita tidak bisa jualan? Hari ini Anda menggantinya dengan dua server dan sebuah load balancer."
    },
    {
     "title": "Dua server web, dua zona",
@@ -705,7 +705,7 @@ svg .badge > text{font-size:12.5px}
    },
    {
     "title": "Lalu lintas memutari kegagalan",
-    "text": "Koneksi baru kini hanya menuju vm-web-1. Pembeli yang sudah terhubung ke vm-web-2 tetap memegang koneksinya sampai koneksi itu ditutup; semua orang lain diarahkan ke zona 1. Hal yang sama terjadi jika seluruh zona 2 kehilangan listrik: frontend yang zone-redundant tetap menjawab dari zona yang selamat, dan toko tetap buka."
+    "text": "Koneksi baru kini hanya menuju vm-web-1. Koneksi yang sudah terbuka tidak pernah dipindahkan: pembeli yang koneksinya putus cukup mencoba lagi dan mendarat di zona 1. Hal yang sama terjadi jika seluruh zona 2 kehilangan listrik: frontend yang zone-redundant tetap menjawab dari zona yang selamat, dan toko tetap buka."
    },
    {
     "title": "Pulih tanpa tiket",
@@ -720,11 +720,11 @@ svg .badge > text{font-size:12.5px}
    },
    {
     "title": "Server tidak bisa keluar",
-    "text": "Sekarang arah sebaliknya. vm-web-1 harus mengunduh update keamanan dan memanggil penyedia pembayaran. Namun subnet-nya privat, dan load-balancing rule dibuat dengan outbound SNAT dinonaktifkan. Tanpa metode outbound yang eksplisit, request itu tidak ke mana-mana. Situs web tetap terlihat sehat, jadi kegagalan ini tersembunyi sampai update atau pembayaran mulai gagal."
+    "text": "Sekarang arah sebaliknya. vm-web-1 harus mengunduh pembaruan keamanan. Namun subnet-nya privat, dan load-balancing rule dibuat dengan outbound SNAT dinonaktifkan. Tanpa metode outbound yang eksplisit, request itu tidak ke mana-mana. Situs web tetap terlihat sehat, jadi kegagalan ini tersembunyi sampai pembaruannya mulai gagal."
    },
    {
     "title": "Outbound rule membuka jalan",
-    "text": "Outbound rule menerjemahkan alamat privat server menjadi IP frontend: itulah SNAT. Setiap VM mendapat jatah port sumber yang tetap, di sini 10.000 dari sekitar 64.000 yang ditawarkan satu IP publik. Penyedia pembayaran melihat satu alamat yang dikenal dan bisa memasukkannya ke daftar izin. Untuk banyak VM atau lalu lintas keluar yang berat, NAT gateway lebih mudah diskalakan."
+    "text": "Outbound rule menerjemahkan alamat privat server menjadi IP frontend: itulah SNAT. Setiap VM mendapat jatah port sumber yang tetap, di sini 10.000 dari sekitar 64.000 yang ditawarkan satu IP publik. Server pembaruan melihat satu alamat yang dikenal: IP frontend. Untuk banyak VM atau lalu lintas keluar yang berat, NAT gateway lebih mudah diskalakan."
    },
    {
     "title": "Rangkuman: satu pintu, pemeriksaan yang jujur",
@@ -736,7 +736,7 @@ svg .badge > text{font-size:12.5px}
    "Azure region · Southeast Asia": "Region Azure · Southeast Asia",
    "vnet-nusa-web · snet-web (private subnet) · nsg-web": "vnet-nusa-web · snet-web (subnet privat) · nsg-web",
    "Head office · server room by the pantry": "Kantor pusat · ruang server dekat pantry",
-   "How long can't we sell?": "Berapa lama tak bisa jualan?",
+   "How long can't we sell?": "Berapa lama tak jualan?",
    "Ibu Sari, the director": "Ibu Sari, direktur",
    "No public IPs, private subnet": "Tanpa IP publik, subnet privat",
    "the NSG allows TCP 80 · no default internet access": "NSG mengizinkan TCP 80 · tanpa akses internet default",
@@ -756,7 +756,7 @@ svg .badge > text{font-size:12.5px}
    "Shoppers": "Pembeli",
    "internet · browsers": "internet · browser",
    "office IP only": "hanya IP kantor",
-   "Payment API": "API pembayaran",
+   "Update server": "Server pembaruan",
    "internet service": "layanan internet",
    "Pantry server": "Server dekat pantry",
    "one machine · one weak spot": "satu mesin · satu titik lemah",
