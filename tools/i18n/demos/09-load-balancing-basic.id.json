@@ -10,7 +10,7 @@
   "steps": [
     {
       "title": "Satu server, satu titik lemah",
-      "text": "Toko online Nusantara Retail masih tinggal di satu server di samping pantry, sehingga setiap request pembeli mendarat di mesin yang sama. Saat server itu di-restart untuk patching, atau mati begitu saja, toko tutup. Itulah pertanyaan sang direktur: kalau server itu mati, berapa lama kita tidak bisa jualan? Hari ini Anda menggantinya dengan dua server dan sebuah load balancer."
+      "text": "Semuanya bermula dari satu server di samping pantry. Di Makan Siang 06 tokonya pindah ke Azure, tetapi masih berjalan di satu mesin: saat mesin itu di-restart untuk patching, atau mati begitu saja, toko tutup. Itulah pertanyaan sang direktur: kalau server itu mati, berapa lama kita tidak bisa jualan? Hari ini Anda menggantinya dengan dua server dan sebuah load balancer."
     },
     {
       "title": "Dua server web, dua zona",
@@ -45,7 +45,7 @@
     },
     {
       "title": "Lalu lintas memutari kegagalan",
-      "text": "Koneksi baru kini hanya menuju vm-web-1. Pembeli yang sudah terhubung ke vm-web-2 tetap memegang koneksinya sampai koneksi itu ditutup; semua orang lain diarahkan ke zona 1. Hal yang sama terjadi jika seluruh zona 2 kehilangan listrik: frontend yang zone-redundant tetap menjawab dari zona yang selamat, dan toko tetap buka."
+      "text": "Koneksi baru kini hanya menuju vm-web-1. Koneksi yang sudah terbuka tidak pernah dipindahkan: pembeli yang koneksinya putus cukup mencoba lagi dan mendarat di zona 1. Hal yang sama terjadi jika seluruh zona 2 kehilangan listrik: frontend yang zone-redundant tetap menjawab dari zona yang selamat, dan toko tetap buka."
     },
     {
       "title": "Pulih tanpa tiket",
@@ -60,11 +60,11 @@
     },
     {
       "title": "Server tidak bisa keluar",
-      "text": "Sekarang arah sebaliknya. vm-web-1 harus mengunduh update keamanan dan memanggil penyedia pembayaran. Namun subnet-nya privat, dan load-balancing rule dibuat dengan outbound SNAT dinonaktifkan. Tanpa metode outbound yang eksplisit, request itu tidak ke mana-mana. Situs web tetap terlihat sehat, jadi kegagalan ini tersembunyi sampai update atau pembayaran mulai gagal."
+      "text": "Sekarang arah sebaliknya. vm-web-1 harus mengunduh pembaruan keamanan. Namun subnet-nya privat, dan load-balancing rule dibuat dengan outbound SNAT dinonaktifkan. Tanpa metode outbound yang eksplisit, request itu tidak ke mana-mana. Situs web tetap terlihat sehat, jadi kegagalan ini tersembunyi sampai pembaruannya mulai gagal."
     },
     {
       "title": "Outbound rule membuka jalan",
-      "text": "Outbound rule menerjemahkan alamat privat server menjadi IP frontend: itulah SNAT. Setiap VM mendapat jatah port sumber yang tetap, di sini 10.000 dari sekitar 64.000 yang ditawarkan satu IP publik. Penyedia pembayaran melihat satu alamat yang dikenal dan bisa memasukkannya ke daftar izin. Untuk banyak VM atau lalu lintas keluar yang berat, NAT gateway lebih mudah diskalakan."
+      "text": "Outbound rule menerjemahkan alamat privat server menjadi IP frontend: itulah SNAT. Setiap VM mendapat jatah port sumber yang tetap, di sini 10.000 dari sekitar 64.000 yang ditawarkan satu IP publik. Server pembaruan melihat satu alamat yang dikenal: IP frontend. Untuk banyak VM atau lalu lintas keluar yang berat, NAT gateway lebih mudah diskalakan."
     },
     {
       "title": "Rangkuman: satu pintu, pemeriksaan yang jujur",
@@ -76,7 +76,7 @@
     "Azure region · Southeast Asia": "Region Azure · Southeast Asia",
     "vnet-nusa-web · snet-web (private subnet) · nsg-web": "vnet-nusa-web · snet-web (subnet privat) · nsg-web",
     "Head office · server room by the pantry": "Kantor pusat · ruang server dekat pantry",
-    "How long can't we sell?": "Berapa lama tak bisa jualan?",
+    "How long can't we sell?": "Berapa lama tak jualan?",
     "Ibu Sari, the director": "Ibu Sari, direktur",
     "No public IPs, private subnet": "Tanpa IP publik, subnet privat",
     "the NSG allows TCP 80 · no default internet access": "NSG mengizinkan TCP 80 · tanpa akses internet default",
@@ -96,7 +96,7 @@
     "Shoppers": "Pembeli",
     "internet · browsers": "internet · browser",
     "office IP only": "hanya IP kantor",
-    "Payment API": "API pembayaran",
+    "Update server": "Server pembaruan",
     "internet service": "layanan internet",
     "Pantry server": "Server dekat pantry",
     "one machine · one weak spot": "satu mesin · satu titik lemah",
