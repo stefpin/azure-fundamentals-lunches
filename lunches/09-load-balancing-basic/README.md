@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 09 on YouTube (18 min)](https://youtu.be/1cmVxq0Hv7o) · also in [Bahasa Indonesia](https://youtu.be/ctBKDMYKPlE)
+
 > **Track:** Core month · **Level:** Basic · **Part 2:** Core infrastructure
 > **Time:** 60 minutes · **Prerequisite lunches:** 03, 06, 08
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -60,8 +62,7 @@ stops receiving customers. That one component gives Nusantara Retail four things
 - **Availability.** A failed VM, a crashed web service or a whole failed availability zone no longer closes the shop.
 - **Scale.** When the 12.12 sale arrives, Dewi adds a third VM to the group instead of replacing the server.
 - **Maintenance without downtime.** Pak Budi can patch `vm-web-1` while `vm-web-2` carries the traffic.
-- **A stable address.** Shoppers, DNS records and the payment provider's allow list keep using one IP address while
-  servers come and go behind it.
+- **A stable address.** Shoppers and DNS records keep using one IP address while servers come and go behind it.
 
 Load balancers differ in *how much of the conversation they understand*. Networking people describe this with the
 layers of the OSI model. You only need two of them:
@@ -79,13 +80,15 @@ layers of the OSI model. You only need two of them:
 traffic, adds very little delay because it never opens or reads your data, and scales to millions of flows. It is a
 *regional* service: one load balancer serves resources in one region (a global tier exists too; see section 5).
 Because it doesn't read requests, it is also the simplest load balancer to reason about, which makes it the right
-place to start.
+place to start. The lab uses plain HTTP so that you can see the parts; for a public HTTPS shop, Microsoft suggests
+Application Gateway or Azure Front Door (section 6).
 
 > [!IMPORTANT]
 > Azure Load Balancer comes in **Standard** and **Gateway** SKUs. The **Basic** SKU — and Basic public IP addresses —
 > were **retired on September 30, 2025**. Older tutorials that use `--sku Basic` no longer apply. Everything in this
-> course uses Standard, which adds availability zones, secure-by-default networking, outbound rules and a 99.99 % SLA
-> (check the SLA page for its conditions).
+> course uses Standard, which adds availability zones, secure-by-default networking, outbound rules and a 99.99 % SLA.
+> That promise needs at least two healthy VMs behind the load balancer, and it doesn't cover SNAT port exhaustion or a
+> security rule of your own that blocks the traffic.
 
 ### 2. Anatomy of a Standard load balancer
 
@@ -150,13 +153,17 @@ Some details are worth remembering:
 
 - **Probes come from `168.63.129.16`.** In NSG rules this source is represented by the **AzureLoadBalancer** service
   tag. A default NSG rule allows it, but a home-made "deny everything" rule with a higher priority silently blocks the
-  probes, and then every server looks dead.
+  probes, and then every server looks dead, sometimes only after a while.
 - **The interval** is configurable, with a minimum of 5 seconds. The portal suggests 5 seconds; the CLI and templates
   default to 15. For HTTP probes, any answer other than `200` marks the server down immediately; a probe that gets no
   reply at all times out after 30 seconds at most.
 - **A failed probe affects new connections only.** Shoppers already connected to the failing server keep their TCP
   connection until it closes or times out; new connections go to healthy members. If *every* member is down, a
   Standard load balancer sends no new connections anywhere.
+- **Planned work has its own switch: admin state.** Set a pool member's admin state to *Down* before you patch it: new
+  connections go to the other servers, while open ones can finish.
+- **The portal tells you why.** Open *Load balancing rules* and, under *Health status*, choose *View details*: every
+  member shows as Up or Down, with a reason such as a status code other than 200.
 - **Probe something meaningful.** A TCP probe on port 80 stays green when the web application returns errors. An HTTP
   probe on a `/health` page that the application controls can say "take me out of rotation" before maintenance.
 
@@ -191,12 +198,13 @@ instead of discovering it later. **HA ports**, another rule setting, appear in s
 needs to reach *that* VM. An **inbound NAT rule** forwards one frontend port to one VM's port: connect to the frontend IP
 on port 50001 and you arrive at `vm-web-1` on port 22. The NSG evaluates the translated packet, so it must allow
 port 22, ideally from a single admin address. A newer form of the rule targets a whole backend pool with a port range
-and assigns each member its own frontend port; the older pool-based *inbound NAT pools* used by scale sets retire on
-September 30, 2027. For day-to-day administration, Azure Bastion (Lunch 06) is the safer habit — no management port
+and assigns each member its own frontend port; for the older *inbound NAT pools* used by scale sets, no new ones can
+be created since November 15, 2026, and they retire on September 30, 2027. For day-to-day administration, Azure Bastion (Lunch 06) is the safer habit — no management port
 is exposed to the internet at all.
 
-**Getting out.** Servers also start conversations: downloading updates, calling the payment provider, sending e-mail
-through a mail service. In Lunch 08 you learned that virtual networks created with API versions released after
+**Getting out.** Servers also start conversations: downloading updates, calling another company's API, sending e-mail
+through a mail service. At Nusantara Retail the web servers only need their updates; payment calls leave from `vm-app`,
+through the NAT gateway it got in Lunch 08. In Lunch 08 you learned that virtual networks created with API versions released after
 March 31, 2026 get **private subnets** by default, so VMs have no implicit internet access, and that a Standard load
 balancer adds none by itself. Something must provide outbound access explicitly.
 
@@ -208,14 +216,14 @@ VMs that use it.
 
 ```mermaid
 sequenceDiagram
-  participant VM as vm-web-1 (10.9.1.4)
+  participant VM as vm-web-1 (10.20.1.4)
   participant LB as Load balancer frontend (public IP)
-  participant API as Payment API (internet)
-  VM->>LB: from 10.9.1.4:40123 to API:443
+  participant UPD as Update server (internet)
+  VM->>LB: from 10.20.1.4:40123 to update server:443
   Note over LB: SNAT: swap the source for<br/>public IP : SNAT port 1032<br/>and remember the mapping
-  LB->>API: from public IP:1032 to API:443
-  API-->>LB: reply to public IP:1032
-  Note over LB: look up port 1032 → 10.9.1.4:40123
+  LB->>UPD: from public IP:1032 to update server:443
+  UPD-->>LB: reply to public IP:1032
+  Note over LB: look up port 1032 → 10.20.1.4:40123
   LB-->>VM: reply delivered
 ```
 
@@ -225,7 +233,8 @@ and new outbound calls fail while the rest of the VM looks fine.
 
 An **outbound rule** is how you take control. You choose which frontend IPs to use, which backend pool may leave, the
 protocols, an idle timeout (4–120 minutes) and, most importantly, how many SNAT ports each VM gets, in multiples of 8.
-Two VMs could receive up to 32,000 ports each from one IP; adding frontend IPs adds ports. Without an outbound rule,
+In this design two VMs could receive up to 31,992 ports each from one IP, because every frontend port that a rule already
+uses takes eight ports out of the 64,000; adding frontend IPs adds ports. Without an outbound rule,
 a load-balancing rule can still provide outbound access implicitly, but with a small default allocation (at most 1,024
 ports per VM, fewer in large pools). Microsoft recommends against relying on that.
 
@@ -242,8 +251,8 @@ The options for outbound access, best first:
 > [!WARNING]
 > When you add an outbound rule that uses the same frontend IP as a load-balancing rule, the rule must have outbound
 > SNAT disabled (`--disable-outbound-snat true`), otherwise creating the outbound rule fails. The reverse mistake
-> hurts more: disable SNAT on the rule but forget the outbound rule, and the VMs lose internet access — updates and
-> payment calls fail while the website itself looks healthy.
+> hurts more: disable SNAT on the rule but forget the outbound rule, and the VMs lose internet access — updates
+> fail while the website itself looks healthy.
 
 ### 5. Zones and special flavours: HA ports, gateway and global load balancers
 
@@ -277,7 +286,7 @@ questions do most of the work: *is it web traffic that needs layer 7 features?* 
 
 | | Azure Load Balancer | Application Gateway | Azure Front Door | Traffic Manager |
 |---|---|---|---|---|
-| Layer | 4 (TCP/UDP) | 7 (HTTP/HTTPS) | 7 (HTTP/HTTPS) | DNS |
+| Layer | 4 (TCP/UDP) | 7 (HTTP/HTTPS); since late 2025 also plain TCP and TLS, which its WAF doesn't read | 7 (HTTP/HTTPS) | DNS |
 | Scope | regional (global tier for cross-region) | regional | global, at Microsoft's edge | global |
 | Sees your traffic? | passes it through | yes, as a proxy in your network | yes, as a proxy at the edge | no — it only answers DNS queries |
 | Signature features | any protocol, very low latency, outbound rules, HA ports | path and host routing, TLS termination, WAF, autoscale | caching, fast global failover, WAF, edge TLS | priority, weighted, performance and geographic routing |
@@ -289,19 +298,20 @@ Door in front of Application Gateway, for example.
 Here is Nusantara Retail's design after today. A Standard public load balancer, `lb-nusa-web`, owns a zone-redundant
 frontend IP. Its backend pool holds the NICs of `vm-web-1` (zone 1) and `vm-web-2` (zone 2). An HTTP probe asks each
 server for `/health` every 5 seconds, and a rule sends TCP 80 to healthy servers only. An inbound NAT rule gives Pak
-Budi emergency SSH to `vm-web-1` from the office IP until Bastion arrives, and an outbound rule lets both servers reach
-the update mirrors and the payment provider through the same public IP — which the payment provider can put on its
-allow list. The answer to Ibu Sari's question has changed: if one server dies, shoppers notice nothing beyond a retried
-page; if a zone fails, the shop stays open; if the whole region fails, that is a story for Lunches 17 and 27.
+Budi emergency SSH to `vm-web-1` from the office IP until Bastion arrives, and an outbound rule lets both web servers
+reach the update mirrors through the same public IP. Payment calls still leave from `vm-app` through its own NAT gateway,
+so the payment provider's allow list doesn't change. The answer to Ibu Sari's question has changed. With a probe every
+5 seconds, a crashed web service is out of the rotation within about 5 seconds and a dead VM within about 10; in that
+window some shoppers see an error or a slow page and have to try again. If a zone fails, the shop stays open; if the
+whole region fails, that is a story for Lunches 17 and 27.
 
 For production, the same design would run in **Indonesia Central** (Jakarta), which has three availability zones and
 keeps customer data in Indonesia. The labs use Southeast Asia for the widest service availability; the design is
 identical.
 
 > [!NOTE]
-> **Pause and think:** Nusantara Retail's payment provider allows calls only from known IP addresses. Which address
-> will the provider see when `vm-web-2` calls it today — and what would change if Dewi replaced the outbound rule with
-> a NAT gateway that has its own public IP?
+> **Pause and think:** `vm-web-2` downloads a security update. Which address does the update server see today — and what
+> would change if Dewi gave the web subnet a NAT gateway with its own public IP?
 
 Advanced partner: [Lunch 27 · Load Balancing (Advanced)](../27-load-balancing-advanced/README.md) covers Application
 Gateway, Front Door and Traffic Manager.
@@ -333,13 +343,13 @@ What to watch for:
 
    </details>
 2. Rizky adds a rule *Deny-All-Inbound* (priority 200) to `nsg-web` to "tighten security". The rule
-   *Allow-HTTP-Internet* (priority 100) is still there, yet within seconds the storefront stops answering through the
+   *Allow-HTTP-Internet* (priority 100) is still there, yet soon afterwards the storefront stops answering through the
    load balancer. Both VMs serve pages locally. What happened?
    <details><summary>Show answer</summary>
 
    The deny rule blocks the **health probes** from `168.63.129.16` (service tag *AzureLoadBalancer*), so every member is
    marked down. Allow *AzureLoadBalancer* with a priority number below 200. *Why:* the default probe allow rule has
-   priority 65001 and loses to any custom deny.
+   priority 65001 and loses to any custom deny. The effect of a blocked probe can show up with a delay, so test the rule.
 
    </details>
 3. Pak Budi creates an inbound NAT rule from frontend port 50001 to `vm-web-1` port 22 and an NSG rule allowing TCP
@@ -393,8 +403,8 @@ What to watch for:
 ## 🔬 Your lab: Keep the shop open when a server fails
 
 `setup.sh` gives you two web VMs in zones 1 and 2 with no public IPs. You build a Standard public load balancer with a
-zone-redundant frontend, probe and rule, watch requests spread across both zones, stop one web server and see the shop
-stay open. Then you add an inbound NAT rule for SSH and an outbound rule so both servers can reach the internet — the
+zone-redundant frontend, probe and rule, watch requests spread across both zones, stop one web server and count the
+seconds until every answer comes from the other zone. Then you add an inbound NAT rule for SSH and an outbound rule so both servers can reach the internet — the
 core of the design the Lunch 21 capstone builds on.
 
 - ⏱ About 50 minutes · 💲💲 small charges while running · works on its own (no earlier lab needed)
