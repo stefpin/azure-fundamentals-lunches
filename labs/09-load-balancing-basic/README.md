@@ -14,7 +14,7 @@ has a public IP address, and they sit in a private subnet with no default intern
 door**: a Standard public load balancer with a zone-redundant frontend IP, a health probe that checks `/health`, and a
 rule that spreads shoppers across both servers. Then you break one server on purpose and watch the shop stay open, add
 an inbound NAT rule so an administrator can still reach `vm-web-1` over SSH, and add an outbound rule so the servers
-can reach the internet for updates and the payment provider.
+can reach the internet for their updates.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ flowchart LR
     lb -->|"rule-http TCP 80<br/>probe-http /health"| vm2
     lb -.->|"nat-ssh-vm1<br/>50001 → 22"| vm1
   end
-  lb ==>|"rule-outbound (SNAT)"| net(["Internet<br/>updates, payment API"])
+  lb ==>|"rule-outbound (SNAT)"| net(["Internet<br/>updates"])
 ```
 
 ## ✅ Before you start
@@ -185,7 +185,7 @@ az vm run-command invoke -g "$RG" -n "$VM2" --command-id RunShellScript \
 who_answers 10
 ```
 
-Within a few seconds of the service stopping, the probe to `vm-web-2` fails and every new connection goes to
+Within about five seconds of the service stopping, the probe to `vm-web-2` fails and every new connection goes to
 `vm-web-1`. The shop stays open; shoppers do not need a new address. Now repair the server:
 
 ```bash
@@ -196,7 +196,26 @@ who_answers 10
 ```
 
 > [!TIP]
-> **Prefer the portal?** Open `lb-nusa-web` › *Monitoring* › *Metrics*, choose the metric **Health Probe Status** and
+> **Count the seconds.** Open a second Cloud Shell tab, load the settings again (`source ../common/config.sh`, then
+> `source lab.env`), start this loop, and stop the service from the first tab:
+>
+> ```bash
+> IP=$(lb_ip)
+> for i in {1..60}; do
+>   out=$(curl -s --max-time 2 "http://${IP}/" | grep -o 'vm-web-[12]' | head -n 1)
+>   echo "$(date +%T)  ${out:-(no answer)}"; sleep 1
+> done
+> ```
+>
+> The lines without an answer are your failover time. Send it to Ibu Sari.
+
+> [!TIP]
+> **Want the reason?** In the portal, open `lb-nusa-web` › *Load balancing rules* and choose *View details* under *Health
+> status*: `vm-web-2` shows as Down, with the reason. For planned work, set its *admin state* to Down in the backend pool
+> first: open connections can finish.
+
+> [!TIP]
+> **Prefer a chart?** Open `lb-nusa-web` › *Monitoring* › *Metrics*, choose the metric **Health Probe Status** and
 > *Apply splitting* by **Backend IP Address**. Stop and start the service again and watch one line drop to 0 % and
 > recover (metrics arrive with a delay of a minute or two).
 
@@ -239,7 +258,7 @@ ssh -p "$NAT_PORT" -o StrictHostKeyChecking=accept-new "${ADMIN_USER}@$(lb_ip)" 
 ## Task 7 · Give the backends a way out with an outbound rule
 
 The subnet is private and the load-balancing rule has outbound SNAT disabled, so the servers cannot reach the
-internet — no updates, no calls to the payment provider. Prove it first:
+internet, not even for updates. Prove it first:
 
 ```bash
 az vm run-command invoke -g "$RG" -n "$VM1" --command-id RunShellScript \
