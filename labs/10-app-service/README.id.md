@@ -17,7 +17,7 @@ plan ke **Standard (S1)**, men-deploy versi 2 ke **slot staging**, lalu melakuka
 
 ```mermaid
 flowchart LR
-  you["Anda di Cloud Shell"] -->|"az webapp up / az webapp deploy"| app
+  you["Anda di Cloud Shell"] -->|"az webapp create / az webapp deploy"| app
   subgraph rg["rg-lunch10-&lt;suffix&gt;"]
     plan["App Service plan asp-nusa-&lt;suffix&gt;<br/>Linux · Free F1"]
     app["Web app app-nusa-&lt;suffix&gt;<br/>Python 3.12 · STORE_NAME · HTTPS only"]
@@ -74,46 +74,37 @@ lalu `source lab.env` lagi.
 > ✅ **Pemeriksaan:** resource group (*grup sumber daya*) sudah ada dan membawa tag lab:
 > `az group show --name "$RG" --query "{name:name, location:location, lunch:tags.lunch}" --output table`
 
-## Tugas 2 · Deploy dengan satu perintah
+## Tugas 2 · Membuat web app dan men-deploy kodenya
 
-`az webapp up` adalah jalan tersingkat dari sebuah folder berisi kode menuju web app yang berjalan. Perintah ini membuat
-plan dan aplikasinya, mengaktifkan build automation, men-zip folder saat ini, lalu men-deploy-nya. Perintah ini harus
-dijalankan **dari folder yang berisi kode**. Perkirakan 3–6 menit, sebagian besar dipakai App Service untuk menginstal
-Flask dan Gunicorn.
+Tiga langkah singkat membawa Anda dari sebuah folder berisi kode menuju web app yang berjalan: buat **plan** (komputer
+yang Anda bayar), buat **web app** di atas plan itu, lalu deploy kodenya sebagai file **zip**. Jalankan dari folder lab.
+Perkirakan 3–6 menit, sebagian besar dipakai App Service untuk menginstal Flask dan Gunicorn.
 
 ```bash
-cd app
-az webapp up \
-  --name "$APP" \
-  --resource-group "$RG" \
-  --plan "$PLAN" \
-  --location "$LOCATION" \
-  --runtime "$RUNTIME" \
-  --sku F1
-cd ..
+# 1. The plan: Linux, Free tier
+az appservice plan create -g "$RG" -n "$PLAN" --location "$LOCATION" --is-linux --sku F1 --output none
+
+# 2. The web app, with Python and build automation switched on
+az webapp create -g "$RG" -n "$APP" --plan "$PLAN" --runtime "$RUNTIME" --output none
+az webapp config appsettings set -g "$RG" -n "$APP" --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true --output none
+sleep 30                           # the new setting restarts the build service; let it finish
+
+# 3. The code: zip it and deploy it
+mkdir -p "$OUT_DIR"
+(cd app && python3 -m zipfile -c "$OUT_DIR/storefront-v1.zip" app.py requirements.txt)
+az webapp deploy -g "$RG" -n "$APP" --src-path "$OUT_DIR/storefront-v1.zip" --type zip
 ```
 
-Sambil menunggu, pahami apa yang sedang dikerjakannya: membuat plan `asp-nusa-<suffix>` pada tier Free (selalu Linux
-untuk aplikasi Python, jadi tidak ada sistem operasi yang perlu dipilih), membuat web app dengan stack Python,
-mengaktifkan setting build `SCM_DO_BUILD_DURING_DEPLOYMENT`, mengunggah zip dari folder tersebut, lalu mencetak
-ringkasan. Di sisi server, sistem build (Oryx) membuat virtual environment dan menginstal isi `requirements.txt`; lalu
-App Service menemukan `app.py` dan menjalankannya dengan Gunicorn. `az webapp up` juga menyimpan pilihan Anda di
-`app/.azure/config`, sehingga menjalankannya untuk kedua kali di folder yang sama tidak memerlukan parameter.
+Sambil menunggu, pahami apa yang sedang terjadi. Plan `asp-nusa-<suffix>` adalah plan Linux di tier Free, karena aplikasi
+Python hanya berjalan di Linux. Setting `SCM_DO_BUILD_DURING_DEPLOYMENT` menyuruh App Service mem-build kode Anda setelah
+diunggah: sistem build-nya (Oryx) membuat virtual environment dan menginstal isi `requirements.txt`; lalu App Service
+menemukan `app.py` dan menjalankannya dengan Gunicorn. Kedua file itu harus berada di root zip; itulah sebabnya
+perintahnya masuk dulu ke folder `app`.
 
 > [!NOTE]
-> Azure CLI 2.87 (Juni 2026) secara resmi menandai `az webapp up` sebagai **deprecated** (usang). Perintah ini masih
-> berfungsi dan mencetak peringatan berwarna kuning. Skrip sebaiknya memakai perintah-perintah eksplisit di bawah ini,
-> seperti yang dilakukan `solution.sh`. Jika CLI Anda sudah tidak memiliki `az webapp up`, gunakan perintah berikut
-> sebagai gantinya:
->
-> ```bash
-> az appservice plan create -g "$RG" -n "$PLAN" --location "$LOCATION" --is-linux --sku F1 --output none
-> az webapp create -g "$RG" -n "$APP" --plan "$PLAN" --runtime "$RUNTIME" --output none
-> az webapp config appsettings set -g "$RG" -n "$APP" --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true --output none
-> mkdir -p "$OUT_DIR"
-> (cd app && python3 -m zipfile -c "$OUT_DIR/storefront-v1.zip" app.py requirements.txt)
-> az webapp deploy -g "$RG" -n "$APP" --src-path "$OUT_DIR/storefront-v1.zip" --type zip
-> ```
+> Panduan lama memakai satu perintah untuk semua ini: `az webapp up`. Microsoft sudah memensiunkannya. Sejak Azure CLI
+> 2.93 (November 2026), perintah itu berhenti dengan pesan error dan tidak membuat apa pun, jadi gunakan tiga langkah di
+> atas. `solution.sh` memakai perintah yang sama.
 
 Sekarang baca host name aplikasi dari Azure (aplikasi baru bisa mendapat host name yang lebih panjang dan unik, jadi
 jangan ditebak) dan panggil endpoint health:
@@ -130,8 +121,8 @@ alasannya di *Rusak lalu perbaiki*.)
 
 > [!TIP]
 > **Lebih suka portal?** *Create a resource › Web App*: Publish **Code**, Runtime stack **Python 3.12**, Operating
-> System **Linux**, region Anda, Pricing plan **Free F1** › *Review + create*. Lalu deploy kodenya dengan perintah
-> `az webapp deploy` eksplisit dari catatan di atas, dan lanjutkan ke Tugas 3.
+> System **Linux**, region Anda, Pricing plan **Free F1** › *Review + create*. Lalu jalankan
+> perintah-perintah di atas mulai dari `az webapp config appsettings set`, dan lanjutkan ke Tugas 3.
 
 > ✅ **Pemeriksaan:** `curl` mencetak `ok`, dan
 > `az webapp show -g "$RG" -n "$APP" --query "{state:state, host:defaultHostName}" --output table` menampilkan `Running`.
@@ -261,17 +252,18 @@ bash cleanup.sh
 ```
 
 Perintah ini menghapus resource group `rg-lunch10-<suffix>` (plan, web app, dan slot mana pun) serta menghapus file
-lokal di `~/lab10-out` dan `app/.azure`. Tidak ada apa pun yang dibuat di luar resource group. Penghapusan berlanjut di
+lokal di `~/lab10-out`. Tidak ada apa pun yang dibuat di luar resource group. Penghapusan berlanjut di
 latar belakang selama beberapa menit.
 
 ## 🩺 Pemecahan masalah
 
 | Gejala | Kemungkinan penyebab | Perbaikan |
 |---|---|---|
-| Peringatan kuning bahwa `az webapp up` sudah deprecated | Azure CLI 2.87 dan yang lebih baru menandai perintah ini sebagai deprecated | Memang begitu. Perintahnya tetap berfungsi; atau gunakan perintah eksplisit di catatan Tugas 2 |
+| `az webapp up` berhenti dengan pesan error | Microsoft sudah memensiunkan perintah ini: sejak Azure CLI 2.93, perintah ini tidak lagi membuat atau men-deploy apa pun | Gunakan tiga langkah di Tugas 2 |
+| `Deployment has been stopped due to SCM container restart` | Deployment dimulai saat perubahan setting masih me-restart layanan build | Tunggu satu menit, lalu jalankan lagi langkah 3 di Tugas 2 |
 | `Website with given name app-nusa-… already exists.` | Nama web app bersifat global, dan nama Anda sudah dipakai | `export LAB10_APP="app-nusa-${SUFFIX}2"`, lalu `source lab.env` dan ulangi Tugas 2 |
 | `This region has quota of 0 instances for your subscription. Try selecting different region or SKU.` | Sebagian subscription trial dan pelajar tidak punya kuota App Service di suatu region | Jalankan `cleanup.sh`, `export LOCATION=eastasia` (atau region lain), source kedua file lagi, lalu mulai ulang lab |
-| Browser menampilkan halaman Python default milik App Service, bukan toko online | Kode belum ter-deploy, atau App Service tidak menemukan `app.py` | Jalankan lagi Tugas 2 dari dalam folder `app`; pastikan `app.py` dan `requirements.txt` berada di root zip |
+| Browser menampilkan halaman Python default milik App Service, bukan toko online | Kode belum ter-deploy, atau App Service tidak menemukan `app.py` | Jalankan lagi langkah 3 di Tugas 2 dari folder lab; pastikan `app.py` dan `requirements.txt` berada di root zip |
 | Halaman `:( Application Error` | Container gagal dijalankan | Jalankan `az webapp log tail` dan cari traceback Python; *Diagnose and solve problems* juga membantu |
 | *"Sorry, the shop is having a moment."* (HTTP 500) | `STORE_NAME` hilang atau kosong | Jalankan lagi perintah dari Tugas 3 |
 | `Error 403 - This web app is stopped.` | Aplikasi dihentikan, atau tier Free sudah menghabiskan jatah 60 menit CPU hari itu | `az webapp start -g "$RG" -n "$APP"`, atau tunggu sampai kuota hariannya di-reset |
