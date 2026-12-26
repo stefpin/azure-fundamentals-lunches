@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 09 di YouTube (20 menit)](https://youtu.be/ctBKDMYKPlE) · juga dalam [bahasa Inggris](https://youtu.be/1cmVxq0Hv7o)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 2:** Infrastruktur inti
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 03, 06, 08
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -73,9 +75,8 @@ Satu komponen ini memberi Nusantara Retail empat hal sekaligus:
 - **Skala.** Saat promo 12.12 tiba, Dewi cukup menambahkan VM ketiga ke kelompok itu, bukan mengganti servernya.
 - **Pemeliharaan tanpa downtime.** Pak Budi bisa mem-patch `vm-web-1` sementara `vm-web-2` menanggung semua lalu lintas,
   jadi toko tetap buka tanpa *downtime* (waktu henti).
-- **Alamat yang stabil.** Pembeli, record DNS (entri "buku telepon" internet yang menerjemahkan nama domain menjadi
-  alamat IP), dan daftar izin (allow list) milik penyedia pembayaran tetap memakai satu alamat IP, sementara server di
-  belakangnya datang dan pergi.
+- **Alamat yang stabil.** Pembeli dan record DNS (entri "buku telepon" internet yang menerjemahkan nama domain menjadi
+  alamat IP) tetap memakai satu alamat IP, sementara server di belakangnya datang dan pergi.
 
 Load balancer berbeda-beda dalam hal *seberapa banyak isi percakapan yang mereka pahami*. Orang jaringan
 menggambarkannya dengan lapisan (layer) model OSI, yaitu cara baku membagi komunikasi jaringan menjadi tujuh lapisan.
@@ -96,14 +97,17 @@ resepsionis kantor yang membuka amplop, membaca isi suratnya, lalu memutuskan su
 hanya lalu lintas web; hampir tidak menambah jeda karena tidak pernah membuka atau membaca data Anda; dan sanggup
 menampung jutaan aliran koneksi (*flow*). Ini layanan *regional*: satu load balancer melayani resource (*sumber daya*)
 di satu region (*wilayah*); ada juga tier global, lihat bagian 5. Karena tidak membaca isi request, load balancer ini
-juga paling mudah dinalar cara kerjanya, sehingga tepat dijadikan titik awal.
+juga paling mudah dinalar cara kerjanya, sehingga tepat dijadikan titik awal. Lab memakai HTTP biasa agar semua bagiannya
+terlihat; untuk toko HTTPS yang terbuka bagi umum, Microsoft menyarankan Application Gateway atau Azure Front Door
+(bagian 6).
 
 > [!IMPORTANT]
 > Azure Load Balancer tersedia dalam SKU (varian produk) **Standard** dan **Gateway**. SKU **Basic** — beserta alamat IP
 > publik Basic — sudah **dipensiunkan pada 30 September 2025**. Tutorial lama yang memakai `--sku Basic` tidak berlaku
 > lagi. Seluruh kursus ini memakai Standard, yang menambahkan dukungan availability zone, jaringan yang *secure by
 > default* (aman sejak awal), outbound rule, dan SLA (*service level agreement*, janji ketersediaan dari Microsoft)
-> sebesar 99,99% (periksa halaman SLA untuk syarat-syaratnya).
+> sebesar 99,99%. Janji itu berlaku kalau ada minimal dua VM sehat di belakang load balancer, dan tidak mencakup
+> kehabisan SNAT port maupun aturan keamanan Anda sendiri yang memblokir lalu lintasnya.
 
 ### 2. Anatomi Standard load balancer
 
@@ -171,13 +175,17 @@ Beberapa detail patut diingat:
 - **Probe datang dari `168.63.129.16`.** Dalam aturan NSG, sumber ini diwakili oleh **service tag** (label nama untuk
   sekelompok alamat milik layanan Azure) **AzureLoadBalancer**. Aturan NSG bawaan mengizinkannya, tetapi aturan buatan
   sendiri yang "menolak semuanya" dengan prioritas lebih tinggi (angka prioritas lebih kecil) akan diam-diam memblokir
-  probe—dan semua server pun terlihat mati.
+  probe—dan semua server pun terlihat mati, kadang baru setelah beberapa saat.
 - **Interval** probe bisa diatur, minimal 5 detik. Portal menyarankan 5 detik; CLI dan template memakai default 15
   detik. Untuk probe HTTP, jawaban apa pun selain `200` langsung menandai server sebagai *down*; probe yang sama sekali
   tidak mendapat balasan akan timeout paling lama setelah 30 detik.
 - **Probe yang gagal hanya memengaruhi koneksi baru.** Pembeli yang sudah terhubung ke server yang bermasalah tetap
   memegang koneksi TCP-nya sampai koneksi itu ditutup atau timeout; koneksi baru dikirim ke anggota yang sehat. Jika
   *semua* anggota down, Standard load balancer tidak mengirim koneksi baru ke mana pun.
+- **Pekerjaan terencana punya sakelarnya sendiri: admin state.** Ubah admin state sebuah anggota pool menjadi *Down*
+  sebelum Anda mem-patch-nya: koneksi baru pergi ke server lain, sedangkan koneksi yang sudah terbuka bisa selesai dulu.
+- **Portal memberi tahu alasannya.** Buka *Load balancing rules*, lalu di bagian *Health status* pilih *View details*:
+  setiap anggota tampil sebagai Up atau Down, lengkap dengan alasannya, misalnya kode status selain 200.
 - **Periksa sesuatu yang bermakna.** Probe TCP di port 80 tetap hijau walaupun aplikasi web mengembalikan error. Probe
   HTTP ke halaman `/health` yang dikendalikan aplikasi bisa berkata "keluarkan saya dari giliran" sebelum pemeliharaan.
 
@@ -222,12 +230,13 @@ singkatan dari *network address translation*, penerjemahan alamat jaringan) mene
 satu VM: hubungi IP frontend di port 50001, dan Anda tiba di `vm-web-1` pada port 22. NSG mengevaluasi paket yang sudah
 diterjemahkan, jadi NSG harus mengizinkan port 22, idealnya hanya dari satu alamat admin. Bentuk rule yang lebih baru
 menargetkan seluruh backend pool dengan sebuah rentang port dan memberi setiap anggota port frontend-nya sendiri;
-*inbound NAT pool* versi lama berbasis pool yang dipakai scale set (*Kumpulan Skala Komputer Virtual*) akan pensiun pada
-30 September 2027. Untuk administrasi sehari-hari, Azure Bastion (Makan Siang 06) adalah kebiasaan yang lebih aman —
+*inbound NAT pool* versi lama yang dipakai scale set (*Kumpulan Skala Komputer Virtual*) sudah tidak bisa dibuat baru
+sejak 15 November 2026, dan akan pensiun pada 30 September 2027. Untuk administrasi sehari-hari, Azure Bastion (Makan Siang 06) adalah kebiasaan yang lebih aman —
 tidak ada port manajemen yang terekspos ke internet sama sekali.
 
-**Keluar.** Server juga memulai percakapan: mengunduh update, memanggil penyedia pembayaran, mengirim e-mail lewat
-layanan e-mail. Di Makan Siang 08 Anda telah belajar bahwa virtual network yang dibuat dengan versi API yang dirilis
+**Keluar.** Server juga memulai percakapan: mengunduh update, memanggil API perusahaan lain, mengirim e-mail lewat
+layanan e-mail. Di Nusantara Retail, web server hanya perlu mengunduh update; panggilan pembayaran keluar dari `vm-app`,
+lewat NAT gateway yang dipasang di Makan Siang 08. Di Makan Siang 08 Anda telah belajar bahwa virtual network yang dibuat dengan versi API yang dirilis
 setelah 31 Maret 2026 secara default mendapat **subnet privat**, sehingga VM tidak punya akses internet implisit, dan
 bahwa Standard load balancer tidak menambahkan akses itu dengan sendirinya. Harus ada sesuatu yang menyediakan akses
 keluar secara eksplisit.
@@ -241,14 +250,14 @@ menggunakannya.
 
 ```mermaid
 sequenceDiagram
-  participant VM as vm-web-1 (10.9.1.4)
+  participant VM as vm-web-1 (10.20.1.4)
   participant LB as Load balancer · frontend (IP publik)
-  participant API as Penyedia pembayaran · API (internet)
-  VM->>LB: dari 10.9.1.4:40123 ke API:443
+  participant UPD as Server update (internet)
+  VM->>LB: dari 10.20.1.4:40123 ke server update:443
   Note over LB: SNAT: ganti alamat sumber dengan<br/>IP publik : SNAT port 1032<br/>dan ingat pemetaannya
-  LB->>API: dari IP publik:1032 ke API:443
-  API-->>LB: balasan ke IP publik:1032
-  Note over LB: cari port 1032 → 10.9.1.4:40123
+  LB->>UPD: dari IP publik:1032 ke server update:443
+  UPD-->>LB: balasan ke IP publik:1032
+  Note over LB: cari port 1032 → 10.20.1.4:40123
   LB-->>VM: balasan diteruskan
 ```
 
@@ -259,8 +268,9 @@ telepon kantor tetap hidup, tetapi tak seorang pun bisa menelepon ke luar.
 
 **Outbound rule** adalah cara Anda mengambil kendali. Anda memilih IP frontend mana yang dipakai, backend pool mana yang
 boleh keluar, protokolnya, idle timeout (4–120 menit), dan—yang terpenting—berapa banyak SNAT port yang didapat setiap
-VM, dalam kelipatan 8. Dua VM bisa menerima masing-masing hingga 32.000 port dari satu IP; menambah IP frontend berarti
-menambah port. Tanpa outbound rule, load-balancing rule masih bisa memberi akses keluar secara implisit, tetapi dengan
+VM, dalam kelipatan 8. Di desain ini, dua VM bisa menerima masing-masing hingga 31.992 port dari satu IP, karena setiap port
+frontend yang sudah dipakai sebuah rule mengambil delapan port dari 64.000 itu; menambah IP frontend berarti menambah
+port. Tanpa outbound rule, load-balancing rule masih bisa memberi akses keluar secara implisit, tetapi dengan
 alokasi default yang kecil (maksimal 1.024 port per VM, lebih sedikit lagi pada pool yang besar). Microsoft menyarankan
 agar Anda tidak mengandalkannya.
 
@@ -278,7 +288,7 @@ Pilihan akses keluar, diurutkan dari yang terbaik:
 > Saat Anda menambahkan outbound rule yang memakai IP frontend yang sama dengan sebuah load-balancing rule, rule itu
 > harus menonaktifkan outbound SNAT (`--disable-outbound-snat true`); jika tidak, pembuatan outbound rule akan gagal.
 > Kesalahan sebaliknya lebih menyakitkan: SNAT di rule dinonaktifkan tetapi outbound rule lupa dibuat, maka VM
-> kehilangan akses internet — update dan panggilan pembayaran gagal, sementara situs webnya sendiri tampak sehat.
+> kehilangan akses internet — update gagal, sementara situs webnya sendiri tampak sehat.
 
 ### 5. Zona dan varian khusus: HA ports, gateway, dan load balancer global
 
@@ -318,7 +328,7 @@ layer 7?* dan *apakah cakupannya regional atau global?*
 
 | | Azure Load Balancer | Application Gateway | Azure Front Door | Traffic Manager |
 |---|---|---|---|---|
-| Layer | 4 (TCP/UDP) | 7 (HTTP/HTTPS) | 7 (HTTP/HTTPS) | DNS |
+| Layer | 4 (TCP/UDP) | 7 (HTTP/HTTPS); sejak akhir 2025 juga TCP dan TLS biasa, yang tidak dibaca WAF-nya | 7 (HTTP/HTTPS) | DNS |
 | Cakupan | regional (tier global untuk lintas region) | regional | global, di edge Microsoft (titik jaringan Microsoft yang dekat dengan pengguna) | global |
 | Melihat lalu lintas Anda? | meneruskannya begitu saja | ya, sebagai proxy di jaringan Anda | ya, sebagai proxy di edge | tidak — ia hanya menjawab query DNS |
 | Fitur khas | protokol apa pun, latensi sangat rendah, outbound rule, HA ports | routing berdasarkan path dan host, terminasi TLS, WAF, autoscale | caching, failover global yang cepat, WAF, TLS di edge | routing priority, weighted, performance, dan geographic |
@@ -331,20 +341,21 @@ Inilah desain Nusantara Retail setelah hari ini. Sebuah Standard load balancer p
 frontend yang zone-redundant. Backend pool-nya berisi NIC milik `vm-web-1` (zona 1) dan `vm-web-2` (zona 2). Sebuah
 probe HTTP menanyakan `/health` kepada setiap server setiap 5 detik, dan sebuah rule mengirim TCP 80 hanya ke server
 yang sehat. Sebuah inbound NAT rule memberi Pak Budi akses SSH darurat ke `vm-web-1` dari IP kantor sampai Bastion hadir,
-dan sebuah outbound rule membiarkan kedua server menjangkau mirror update (server penyedia salinan paket update) dan
-penyedia pembayaran melalui IP publik yang sama — alamat yang bisa dimasukkan penyedia pembayaran ke daftar izinnya.
-Jawaban atas pertanyaan Ibu Sari, *"Kalau server itu mati, berapa lama kita tidak bisa jualan?"*, kini berubah: jika
-satu server mati, pembeli tidak merasakan apa-apa selain halaman yang dimuat ulang; jika satu zona gagal, toko tetap
-buka; jika seluruh region gagal, itu cerita untuk Makan Siang 17 dan 27.
+dan sebuah outbound rule membiarkan kedua web server menjangkau mirror update (server penyedia salinan paket update)
+melalui IP publik yang sama. Panggilan pembayaran tetap keluar dari `vm-app` lewat NAT gateway-nya sendiri, jadi daftar
+izin (allow list) penyedia pembayaran tidak berubah. Jawaban atas pertanyaan Ibu Sari, *"Kalau server itu mati, berapa
+lama kita tidak bisa jualan?"*, kini berubah. Dengan probe setiap 5 detik, layanan web yang crash keluar dari giliran
+dalam sekitar 5 detik, dan VM yang mati dalam sekitar 10 detik; dalam jeda itu sebagian pembeli melihat error atau
+halaman yang lambat, lalu harus mencoba lagi. Jika satu zona gagal, toko tetap buka; jika seluruh region gagal, itu
+cerita untuk Makan Siang 17 dan 27.
 
 Untuk production, desain yang sama akan berjalan di **Indonesia Central** (Jakarta), yang memiliki tiga availability
 zone dan menyimpan data pelanggan di Indonesia. Lab memakai Southeast Asia karena ketersediaan layanannya paling luas;
 desainnya identik.
 
 > [!NOTE]
-> **Renungkan sejenak:** Penyedia pembayaran Nusantara Retail hanya menerima panggilan dari alamat IP yang dikenal.
-> Alamat mana yang akan dilihat penyedia itu ketika `vm-web-2` memanggilnya hari ini — dan apa yang berubah jika Dewi
-> mengganti outbound rule dengan NAT gateway yang memiliki IP publiknya sendiri?
+> **Renungkan sejenak:** `vm-web-2` mengunduh update keamanan. Alamat mana yang dilihat server update hari ini — dan apa
+> yang berubah jika Dewi memasang NAT gateway dengan IP publiknya sendiri di subnet web?
 
 Pasangan lanjutan: [Makan Siang 27 · Load Balancing (Lanjutan): Application Gateway, Front Door, dan Traffic Manager](../27-load-balancing-advanced/README.id.md) membahas
 Application Gateway, Front Door, dan Traffic Manager.
@@ -377,13 +388,14 @@ Yang perlu diperhatikan:
 
    </details>
 2. Rizky menambahkan aturan *Deny-All-Inbound* (prioritas 200) ke `nsg-web` untuk "memperketat keamanan". Aturan
-   *Allow-HTTP-Internet* (prioritas 100) masih ada, tetapi dalam hitungan detik toko online berhenti menjawab lewat load
+   *Allow-HTTP-Internet* (prioritas 100) masih ada, tetapi tak lama kemudian toko online berhenti menjawab lewat load
    balancer. Kedua VM masih menyajikan halaman jika diakses secara lokal. Apa yang terjadi?
    <details><summary>Lihat jawaban</summary>
 
    Aturan deny itu memblokir **health probe** dari `168.63.129.16` (service tag *AzureLoadBalancer*), sehingga semua
    anggota ditandai down. Izinkan *AzureLoadBalancer* dengan angka prioritas di bawah 200 — *alasannya:* aturan bawaan
-   yang mengizinkan probe berprioritas 65001 dan kalah dari aturan deny buatan sendiri mana pun.
+   yang mengizinkan probe berprioritas 65001 dan kalah dari aturan deny buatan sendiri mana pun. Efek probe yang diblokir
+   bisa muncul terlambat, jadi uji aturannya.
 
    </details>
 3. Pak Budi membuat inbound NAT rule dari port frontend 50001 ke port 22 di `vm-web-1`, serta aturan NSG yang
@@ -441,7 +453,7 @@ Yang perlu diperhatikan:
 
 `setup.sh` menyiapkan dua VM web di zona 1 dan 2, tanpa IP publik. Anda membangun Standard load balancer publik dengan
 frontend zone-redundant, probe, dan rule; menyaksikan request tersebar ke kedua zona; menghentikan satu server web; lalu
-melihat toko tetap buka. Setelah itu Anda menambahkan inbound NAT rule untuk SSH dan outbound rule agar kedua server
+menghitung detik sampai semua jawaban datang dari zona yang lain. Setelah itu Anda menambahkan inbound NAT rule untuk SSH dan outbound rule agar kedua server
 bisa menjangkau internet — inti desain yang nanti dikembangkan oleh capstone Makan Siang 21.
 
 - ⏱ Sekitar 50 menit · 💲💲 biaya kecil selama resource berjalan · bisa dikerjakan terpisah (tidak perlu lab sebelumnya)
