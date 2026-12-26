@@ -14,7 +14,7 @@ Keduanya tidak punya alamat IP publik, dan keduanya berada di subnet privat tanp
 memberi mereka **satu pintu depan**: Standard load balancer publik dengan IP frontend yang zone-redundant, health probe
 yang memeriksa `/health`, dan sebuah rule yang membagi pembeli ke kedua server. Setelah itu Anda sengaja merusak satu
 server dan menyaksikan toko tetap buka, menambahkan inbound NAT rule agar administrator tetap bisa menjangkau `vm-web-1`
-lewat SSH, dan menambahkan outbound rule agar server bisa menjangkau internet untuk update dan penyedia pembayaran.
+lewat SSH, dan menambahkan outbound rule agar server bisa menjangkau internet untuk mengunduh update.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ flowchart LR
     lb -->|"rule-http TCP 80<br/>probe-http /health"| vm2
     lb -.->|"nat-ssh-vm1<br/>50001 → 22"| vm1
   end
-  lb ==>|"rule-outbound (SNAT)"| net(["Internet<br/>update, API pembayaran"])
+  lb ==>|"rule-outbound (SNAT)"| net(["Internet<br/>update"])
 ```
 
 ## ✅ Sebelum mulai
@@ -190,7 +190,7 @@ az vm run-command invoke -g "$RG" -n "$VM2" --command-id RunShellScript \
 who_answers 10
 ```
 
-Dalam beberapa detik setelah layanan berhenti, probe ke `vm-web-2` gagal dan setiap koneksi baru diarahkan ke
+Dalam sekitar lima detik setelah layanan berhenti, probe ke `vm-web-2` gagal dan setiap koneksi baru diarahkan ke
 `vm-web-1`. Toko tetap buka; pembeli tidak perlu alamat baru. Sekarang perbaiki servernya:
 
 ```bash
@@ -201,7 +201,26 @@ who_answers 10
 ```
 
 > [!TIP]
-> **Lebih suka portal?** Buka `lb-nusa-web` › *Monitoring* › *Metrics*, pilih metrik **Health Probe Status**, lalu
+> **Hitung detiknya.** Buka tab Cloud Shell kedua, muat lagi pengaturannya (`source ../common/config.sh`, lalu
+> `source lab.env`), jalankan perulangan ini, kemudian hentikan layanannya dari tab pertama:
+>
+> ```bash
+> IP=$(lb_ip)
+> for i in {1..60}; do
+>   out=$(curl -s --max-time 2 "http://${IP}/" | grep -o 'vm-web-[12]' | head -n 1)
+>   echo "$(date +%T)  ${out:-(no answer)}"; sleep 1
+> done
+> ```
+>
+> Baris tanpa jawaban adalah waktu failover Anda. Kirimkan angkanya ke Ibu Sari.
+
+> [!TIP]
+> **Ingin tahu alasannya?** Di portal, buka `lb-nusa-web` › *Load balancing rules*, lalu pilih *View details* di bagian
+> *Health status*: `vm-web-2` tampil sebagai Down, lengkap dengan alasannya. Untuk pekerjaan terencana, ubah dulu *admin
+> state*-nya menjadi Down di backend pool: koneksi yang sudah terbuka bisa selesai dulu.
+
+> [!TIP]
+> **Lebih suka grafik?** Buka `lb-nusa-web` › *Monitoring* › *Metrics*, pilih metrik **Health Probe Status**, lalu
 > *Apply splitting* berdasarkan **Backend IP Address**. Hentikan dan jalankan lagi layanannya, lalu saksikan satu garis
 > turun ke 0% dan pulih kembali (metrik datang dengan jeda satu atau dua menit).
 
@@ -243,8 +262,8 @@ ssh -p "$NAT_PORT" -o StrictHostKeyChecking=accept-new "${ADMIN_USER}@$(lb_ip)" 
 
 ## Tugas 7 · Memberi backend jalan keluar dengan outbound rule
 
-Subnet-nya privat dan load-balancing rule menonaktifkan outbound SNAT, sehingga server tidak bisa menjangkau internet —
-tidak ada update, tidak ada panggilan ke penyedia pembayaran. Buktikan dulu:
+Subnet-nya privat dan load-balancing rule menonaktifkan outbound SNAT, sehingga server tidak bisa menjangkau internet,
+bahkan untuk update. Buktikan dulu:
 
 ```bash
 az vm run-command invoke -g "$RG" -n "$VM1" --command-id RunShellScript \
