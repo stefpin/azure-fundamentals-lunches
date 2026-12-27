@@ -5,7 +5,7 @@
     "title": "Front end, scale out, dan swap slot tanpa downtime",
     "lede": "Ikuti request seorang pembeli melewati App Service, saksikan autoscale menambah instance untuk promo 12.12, dan lihat slot staging menjalani warm-up lalu di-swap ke production. Tekan ▶ Putar untuk menonton, atau telusuri langkah demi langkah dengan Lanjut dan Kembali.",
     "svgTitle": "Request yang mengalir melalui front end App Service ke instance-instance sebuah App Service plan, autoscale, dan swap slot staging",
-    "svgDesc": "Pelanggan di sebelah kiri mengirim request ke front end App Service, yang meneruskannya ke hingga tiga instance plan Standard S1 di sebelah kanan. Setiap instance menjalankan slot production dan, kemudian, sebuah slot staging. Dewi, di kiri bawah, men-deploy dan menguji versi 2 di staging sebelum di-swap ke production."
+    "svgDesc": "Pelanggan di sebelah kiri mengirim request ke front end App Service, yang meneruskannya ke hingga tiga instance plan Premium v3 di sebelah kanan. Setiap instance menjalankan slot production dan, kemudian, sebuah slot staging. Dewi, di kiri bawah, men-deploy dan menguji versi 2 di staging sebelum di-swap ke production."
   },
   "steps": [
     {
@@ -14,7 +14,7 @@
     },
     {
       "title": "Front end dan worker",
-      "text": "Setiap request untuk alamat toko lebih dulu sampai di front end App Service. Front end mengakhiri HTTPS, memilih instance yang sehat, lalu meneruskan request. Instance adalah worker dari App Service plan Anda: di sini satu virtual machine Standard S1 yang menjalankan Linux. Kode Anda berjalan di slot production pada instance itu, dan tak seorang pun login untuk mem-patch-nya."
+      "text": "Setiap request untuk alamat toko lebih dulu sampai di front end App Service. Front end mengakhiri HTTPS, memilih satu instance, lalu meneruskan request. Instance adalah worker dari App Service plan Anda: di sini satu virtual machine Premium v3 dengan Linux, supaya gambarnya sederhana; toko sungguhan memakai dua atau lebih, di dua zona. Kode Anda berjalan di slot production pada instance itu, dan tak seorang pun login untuk mem-patch-nya."
     },
     {
       "title": "Sebuah request menempuh jalurnya",
@@ -22,14 +22,14 @@
     },
     {
       "title": "Lalu lintas Harbolnas datang",
-      "text": "12 Desember, pukul delapan malam. Lalu lintas melonjak tiga kali lipat dalam hitungan menit, dan satu-satunya instance berjalan pada CPU 94 persen. Halaman melambat dan sebagian request timeout. Scale up ke ukuran yang lebih besar akan membantu sementara, tetapi me-restart aplikasi dan tetap punya batas atas. Scale out menambah instance berukuran sama, dan front end membagi beban di antara mereka.",
+      "text": "12 Desember, tepat tengah malam. Pintu dibuka, lalu lintas melonjak tiga kali lipat dalam hitungan menit, dan satu-satunya instance berjalan pada CPU 94 persen. Halaman melambat dan sebagian request timeout. Scale up ke ukuran yang lebih besar akan membantu sementara, tetapi me-restart aplikasi dan tetap punya batas atas. Scale out menambah instance berukuran sama, dan front end membagi beban di antara mereka.",
       "set": {
         "t-p1c": "CPU 94% · lambat"
       }
     },
     {
       "title": "Autoscale menambah instance",
-      "text": "Sebuah aturan autoscale memantau rata-rata CPU plan. Jika di atas 70 persen selama sepuluh menit, aturan itu menambah satu instance, hingga tiga. Setiap instance baru menjalankan kode yang sama yang sudah di-deploy, dan front end langsung mengirim lalu lintas kepadanya. CPU turun ke sekitar 40 persen di semua instance. Setelah keramaian usai, aturan scale in menghapus instance tambahan, sehingga Anda berhenti membayarnya.",
+      "text": "Sebuah aturan autoscale memantau CPU plan. Jika rata-rata sepuluh menit terakhir melewati 70 persen, aturan itu menambah satu instance, hingga tiga. Itu butuh beberapa menit, jadi untuk malam yang sudah Anda ketahui, sebuah jadwal menambahnya lebih dulu. Setiap instance baru menjalankan kode yang sama, dan front end langsung mengirim lalu lintas kepadanya. Setelah keramaian usai, aturan scale in menghapus instance tambahan, sehingga Anda berhenti membayarnya.",
       "set": {
         "t-p1c": "CPU 41% · melayani",
         "t-p2c": "CPU 38% · melayani",
@@ -53,7 +53,7 @@
     },
     {
       "title": "Putar ulang: tambahkan slot staging",
-      "text": "Mari kita putar ulang. Tier Standard ke atas menyertakan deployment slot: aplikasi hidup dengan host name sendiri yang berjalan di instance yang sama dengan production. Dewi membuat slot bernama staging dan menyalin setting production ke dalamnya. Slot itu tidak menambah biaya karena berbagi instance milik plan, tetapi memang memakai sebagian CPU dan memorinya.",
+      "text": "Mari kita putar ulang ke Senin yang tenang, beberapa hari sebelum promo. Tier Standard ke atas menyertakan deployment slot: aplikasi hidup dengan host name sendiri yang berjalan di instance yang sama dengan production. Dewi membuat slot bernama staging dan menyalin setting production ke dalamnya. Slot itu tidak menambah biaya karena berbagi instance milik plan, tetapi memang memakai sebagian CPU dan memorinya.",
       "set": {
         "t-p1c": "CPU 41% · melayani",
         "t-p2c": "CPU 38% · melayani",
@@ -67,7 +67,7 @@
     },
     {
       "title": "Deploy dan uji di staging",
-      "text": "Dewi men-deploy versi 2 ke slot staging dan membuka alamatnya sendiri, yang berakhiran -staging.azurewebsites.net. Pelanggan tidak pernah melihatnya: host name production tetap mengarahkan setiap pembeli ke versi 1. Ia menguji checkout, membaca log stream, dan memperbaiki salah ketik, semuanya sementara promo tetap berjalan di versi 1.",
+      "text": "Dewi men-deploy versi 2 ke slot staging dan membuka alamatnya sendiri, yang berakhiran -staging.azurewebsites.net. Pelanggan tidak pernah melihatnya: host name production tetap mengarahkan setiap pembeli ke versi 1. Ia menguji checkout, membaca log stream, dan memperbaiki salah ketik, semuanya sementara pembeli tetap berbelanja di versi 1.",
       "set": {
         "t-s1": "v2",
         "t-s2": "v2",
@@ -80,7 +80,7 @@
     },
     {
       "title": "Warm-up sebelum swap",
-      "text": "Dewi memulai swap dengan production sebagai target. App Service lebih dulu menerapkan setting sticky milik production ke instance staging dan me-restart-nya. Lalu ia mengirim sebuah request ke setiap instance staging dan menunggu sampai masing-masing menjawab. Production tetap melayani versi 1 sepanjang waktu, jadi pembeli tidak merasakan apa pun dari persiapan ini.",
+      "text": "Dewi memulai swap dengan production sebagai target. App Service lebih dulu menerapkan setting sticky milik production ke instance staging dan me-restart-nya. Lalu ia meminta sebuah halaman ke setiap instance staging dan menunggu jawabannya. Secara default jawaban apa pun diterima, bahkan error, jadi Dewi menentukan halaman warm-up dan hanya menerima status 200. Production tetap melayani versi 1 sepanjang waktu.",
       "set": {
         "t-s1c": "warm-up selesai ✓",
         "t-s2c": "warm-up selesai ✓",
@@ -124,7 +124,7 @@
     {
       "title": "Rangkuman",
       "text": "Front end mengakhiri HTTPS dan meneruskan request ke instance di App Service plan. Tier, ukuran, dan jumlah instance plan menentukan fitur dan harganya. Autoscale menambah instance saat beban naik dan menghapusnya setelahnya. Deployment slot memungkinkan Dewi menguji rilis di perangkat keras production, men-swap-nya tanpa downtime, dan swap balik saat ada yang salah.",
-      "tip": "Di Lab 10, Anda men-deploy toko ini ke plan Free F1 dengan az webapp up, mengatur app setting STORE_NAME, memaksa HTTPS, dan membaca log stream. Tantangan tambahannya mengulang swap slot staging ini di plan Standard S1."
+      "tip": "Di Lab 10, Anda men-deploy toko ini ke plan Free F1 dalam tiga langkah (plan, web app, deploy zip), mengatur app setting STORE_NAME, memaksa HTTPS, dan membaca log stream. Tantangan tambahannya mengulang swap slot staging ini di plan Standard S1."
     }
   ],
   "svg": {
@@ -137,7 +137,7 @@
     "empty": "kosong",
     "settings copied": "setting tersalin",
     "Autoscale rule": "Aturan autoscale",
-    "CPU > 70% for 10 min": "CPU > 70% selama 10 mnt",
+    "avg CPU > 70%, 10 min": "CPU > 70%, 10 menit",
     "→ add 1 instance": "→ tambah 1 instance",
     "max 3, scale in later": "maks. 3, lalu scale in",
     "Risky deploy": "Deploy berisiko",
