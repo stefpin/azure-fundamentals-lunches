@@ -201,15 +201,15 @@ setelah lab selesai.
 
 ### Makan Siang 10 · Aplikasi Web dengan Azure App Service
 - **Bacaan:** PaaS untuk aplikasi web dan API; App Service plan (OS, region, pricing tier, scale up vs scale out,
-  autoscale); runtime stack dan kontainer; opsi deployment (`az webapp up`, zip deploy, GitHub Actions, deployment
-  center); konfigurasi (app setting, connection string, referensi Key Vault); deployment slot dan swap; custom domain
+  autoscale); runtime stack dan kontainer; opsi deployment (zip deploy, GitHub Actions, deployment center, container
+  image); konfigurasi (app setting, connection string, referensi Key Vault); deployment slot dan swap; custom domain
   dan managed certificate; autentikasi bawaan; sekilas tentang access restriction, VNet integration, dan private
   endpoint; log stream dan Application Insights; App Service vs VM vs Container Apps vs Static Web Apps.
 - **Demo (animasi):** permintaan melewati front end App Service menuju worker; scale out; slot staging melakukan warm-up
   lalu di-swap ke produksi tanpa downtime.
 - **Ide video:** deployment dari CLI, app setting, log stream, swap slot.
 - **Lab 10 · Memindahkan toko online ke PaaS (≈45 menit, 💲 / 💲💲 untuk tantangan tambahan slot):** deploy aplikasi web
-  kecil yang disediakan dengan `az webapp up` di tier Free; app setting; HTTPS only; log stream; tantangan tambahan:
+  kecil yang disediakan sebagai file zip di tier Free; app setting; HTTPS only; log stream; tantangan tambahan:
   plan Standard, slot staging, swap. *Rusak lalu perbaiki:* app setting yang rusak → halaman error. Verifikasi: aplikasi
   berjalan, setting ada, HTTP 200 dengan teks yang diharapkan.
 
