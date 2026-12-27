@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 10 on YouTube (18 min)](https://youtu.be/8nDmNK1bnyY) · also in [Bahasa Indonesia](https://youtu.be/Ad8XyXAbw80)
+
 > **Track:** Core month · **Level:** Basic · **Part 3:** Platform services and data
 > **Time:** 60 minutes · **Prerequisite lunches:** 02, 06 (09 helps)
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -29,7 +31,7 @@ By the end of this lunch you will be able to:
 ## 🏪 Meanwhile at Nusantara Retail
 
 Friday, 21:40. Dewi is still in the office. Since Lunch 09 the storefront runs on two virtual machines behind a load
-balancer, and it survived its first server failure without a single lost sale. The price is her Friday nights: patch
+balancer, and the shop recovered from its first server failure within seconds. The price is her Friday nights: patch
 Ubuntu on one VM, take it out of the pool, update Python, renew the certificate, restart nginx, put it back, repeat on
 the other one. "I'm a developer," she sighs, "and I spend more time looking after servers than writing the checkout."
 
@@ -53,8 +55,9 @@ runs and patches the operating system, the language runtimes and the web front e
 You still own your data, your users' access, your app's settings and, of course, your bugs. The shared-responsibility
 slider from Lunch 02 has moved one big step to the right.
 
-App Service runs **.NET, Java (Java SE, Tomcat and JBoss), Node.js, Python and PHP** on Windows or Linux. Python runs
-on Linux only. If your stack isn't on the list, or you already package the app as an image, App Service also runs a
+App Service runs **.NET, Java (Java SE, Tomcat and JBoss), Node.js, Python and PHP** on Windows or Linux. Python
+and PHP run on Linux only.
+If your stack isn't on the list, or you already package the app as an image, App Service also runs a
 **custom container**. The platform knows each built-in stack: when Dewi deploys Python code, App Service can install
 the packages from `requirements.txt` and start the app with Gunicorn, a production web server, without her writing a
 startup script.
@@ -71,7 +74,7 @@ endpoint** (the *SCM site*, also known as Kudu) accepts new code from the CLI, f
 ```mermaid
 flowchart LR
   shopper["Shopper's browser"] -->|HTTPS| fe["App Service front ends<br/>TLS termination and routing"]
-  subgraph plan["App Service plan asp-nusa (Linux, S1, 2 instances)"]
+  subgraph plan["App Service plan asp-nusa (Linux, P0v3, 2 instances)"]
     w1["Instance 1<br/>storefront"]
     w2["Instance 2<br/>storefront"]
   end
@@ -115,34 +118,41 @@ strict limits. The tier also decides which features you get:
 | **Free (F1)** | Shared, 60 CPU minutes a day | 1 | No | No | No (`azurewebsites.net` only) | Learning, quick demos |
 | **Shared (D1)** | Shared, Windows only | 1 | No | No | No TLS for custom domains | Tiny hobby sites |
 | **Basic (B1–B3)** | Dedicated | 3, manual | No | No | Yes | Dev/test, small production sites |
-| **Standard (S1–S3)** | Dedicated | 10 | Yes | 5 per app | Yes | Most production web apps |
-| **Premium v3 and v4** | Dedicated, faster hardware, memory-optimized options | 30 | Yes | 20 per app | Yes | Busy production, larger apps |
+| **Standard (S1–S3)** | Dedicated | 10 | Yes | 5 per app | Yes | Production web apps that fit in one zone |
+| **Premium v3 and v4** | Dedicated, faster hardware, memory-optimized options | 30 | Yes | 20 per app | Yes | New production web apps; can span several zones |
 | **Isolated v2** | Dedicated, inside your own virtual network (App Service Environment v3) | 100 | Yes | 20 per app | Yes | Strict network isolation, very large scale |
 
-The numbers are the published limits at the time of writing (October 2026); check the App Service limits page before
-you design around them. Two rows deserve a second look for Nusantara Retail. Basic has dedicated compute but no
-**deployment slots** and no **autoscale**. Standard is the first tier with both, which is why it's the usual starting
-point for a production shop.
+The numbers are the published limits at the time of writing (December 2026); check the App Service limits page before
+you design around them. Three rows deserve a second look for Nusantara Retail. Basic has dedicated compute but no
+**deployment slots** and no **autoscale**. Standard is the first tier with both, but its plans can't spread over
+availability zones, and the shop has had two zones since Lunch 09. **Premium** plans can, from two instances up, and
+Microsoft recommends Premium for new web apps anyway. A pleasant surprise: on the US price list for Linux (December
+2026), the smallest Premium v3 size, P0v3 with 4 GB of memory, costs a little less than S1 with 1.75 GB. Check the price
+in your region, and start on Premium if you can, because some older plans can't move up to it later.
 
 There are two ways to get more power:
 
-- **Scale up** (vertical): move the plan to a bigger size or a higher tier, for example from S1 to S2 or to P1v3. Each
+- **Scale up** (vertical): move the plan to a bigger size or a higher tier, for example from P0v3 to P1v3. Each
   instance gets more CPU and memory, or the plan gains features. You don't redeploy anything, though the apps restart.
 - **Scale out** (horizontal): add instances of the same size, for example from one to three. You can do it by hand
   (Basic and up), with **autoscale** rules that react to metrics such as CPU or to a schedule (Standard and up), or, on
   Premium v2, v3 and v4 plans, with **automatic scaling**, where the platform decides based on HTTP traffic.
 
+A metric rule looks back, so it reacts late: with an average over ten minutes, a jump from 35 to 94 percent CPU needs
+about six minutes before the rule adds anything. For a rush you know, such as a sale that starts at midnight, let a
+**schedule** add the instances half an hour earlier, and keep the rule for the rush you don't expect.
+
 How do you pick a size? Start small, measure CPU and memory under realistic load, then adjust; changing the tier later
 takes minutes, not a migration. Development and test environments can share one Basic plan. Production deserves its
 own plan, so that a busy test run can't slow the shop down. A plan that runs all year can be bought at a discount with
 reservations or the Azure savings plan for compute (Lunch 19 compares the options). In regions with availability zones
-(Lunch 03), higher tiers can also spread a plan's instances across zones, so one zone failure doesn't close the shop;
-check which tiers and minimum instance counts zone redundancy needs in your region.
+(Lunch 03), Premium and Isolated v2 plans can spread their instances across zones, from two instances up, so one zone
+failure doesn't close the shop.
 
 Scale out only works smoothly if the app is **stateless**. If Dewi's code kept shopping carts in the memory of the web
-server process, a shopper whose next request lands on another instance would see an empty cart. State belongs in a
-database or a cache (Lunches 11 and 12). App Service can pin a browser to one instance with an affinity cookie, but
-that's a crutch, not a design.
+server process, every cart would vanish as soon as that process restarts, and a swap always starts the app afresh.
+Adding instances hides the problem: by default, App Service pins each browser to one instance with a session cookie.
+That's a crutch, not a design. State belongs in a database or a cache (Lunches 11 and 12).
 
 > [!WARNING]
 > Stopping a web app does **not** stop the bill. The plan's instances keep running and keep being charged until you
@@ -155,8 +165,7 @@ the same deployment endpoint:
 
 | Option | How it works | Use it when |
 |---|---|---|
-| `az webapp up` | One command that creates the group, plan and app, zips the current folder and deploys it | You want a quick first deployment. Azure CLI 2.87 (June 2026) formally deprecated it; it still runs |
-| `az webapp create` + `az webapp deploy` | You create the resources explicitly, then upload a zip package. With `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, App Service installs your dependencies | Scripts, labs and simple pipelines |
+| `az webapp create` + `az webapp deploy` | You create the resources explicitly, then upload a zip package. With `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, App Service installs your dependencies | Your first deployment, the lab, scripts and simple pipelines. The older one-step command `az webapp up` is retired: from Azure CLI 2.93 (November 2026) it only returns an error |
 | GitHub Actions or Azure Pipelines | Every push builds, tests and deploys, ideally to a staging slot | Team development and repeatable releases |
 | Deployment Center | A portal page that connects a repository and writes the workflow for you | Your first CI/CD setup, without writing YAML |
 | Container image | App Service pulls an image from Azure Container Registry or another registry | You already ship the app as a container |
@@ -179,7 +188,9 @@ as a test shop in staging, so values that differ between environments live outsi
   looks like `@Microsoft.KeyVault(SecretUri=...)`, and the app's **managed identity** reads the real secret. Nobody
   needs to paste a password into the portal again (Lunch 15).
 - **General settings** pick the runtime version, the startup command, **HTTPS Only**, the minimum TLS version,
-  **Always On** (Basic and up), which keeps the app loaded between requests, and a **health check** path.
+  **Always On** (Basic and up), which keeps the app loaded between requests, and a **health check** path. Health
+  check is off until you set that path. Then App Service asks every instance for the page once a minute, and after ten
+  failed answers (the default; two is the minimum) the front ends skip that instance. It needs at least two instances.
 
 When something goes wrong, App Service gives you several windows into the app. The **log stream** shows what the app
 writes to its console, live, in the portal or with `az webapp log tail`. *Diagnose and solve problems* runs ready-made
@@ -209,7 +220,7 @@ sequenceDiagram
   Note over S: Dewi deploys v2 and tests it on the staging host name
   A->>S: Apply production's slot settings, restart instances
   A->>S: Warm-up request to every instance
-  S-->>A: Every instance answers
+  S-->>A: Every instance answers with 200
   A->>P: Switch routing: production now serves the warmed v2
   C->>P: Shop (served by v2, no requests dropped)
   Note over S: Staging now holds v1. Swap again to roll back
@@ -218,22 +229,30 @@ sequenceDiagram
 Production keeps serving the old code until every staging instance has restarted with production's settings and
 answered a warm-up request. Only then does App Service switch the routing, so no request is dropped. If finance spots a
 bug half an hour later, Dewi swaps again: the previous version is still deployed in the staging slot, so it is warmed
-up and switched back in a minute or two, with no redeployment and no downtime. For extra caution, a **swap with
-preview** pauses after the settings step so you can test staging with the production configuration before you
-complete the swap.
+up and switched back in a minute or two, with no redeployment and no downtime. Orders written in the meantime stay in
+the database: a swap brings back code and settings, not data. For extra caution, a **swap with preview** pauses after the
+settings step so you can test staging with the production configuration before you complete the swap.
+
+> [!WARNING]
+> By default, **any** answer counts as warm, even an error 500. Tell App Service which page to ask and what to accept:
+> set the app settings `WEBSITE_SWAP_WARMUP_PING_PATH` (for example `/health`) and `WEBSITE_SWAP_WARMUP_PING_STATUSES`
+> (`200`). If the new version then answers with an error, the swap stops and production keeps running. Make that page
+> honest: it should check the settings and services that the app really needs.
 
 What travels with the code during a swap, and what stays with the slot? App settings and connection strings travel,
 unless you mark them as **deployment slot settings** (often called *sticky* settings). That is how staging keeps its own
 test database connection: mark it sticky, and it never ends up in production. Some things always stay with the slot,
-including custom domain names, TLS certificates, **HTTPS Only**, scale settings, access restrictions and managed
-identities. Slots can also take a share of live traffic, such as 10 percent of shoppers, for testing a change on real
+including custom domain names, TLS certificates, **HTTPS Only**, scale settings, access restrictions, virtual
+network integration and managed identities.
+Slots can also take a share of live traffic, such as 10 percent of shoppers, for testing a change on real
 users before a full swap. One Linux detail: auto swap, which swaps automatically after every deployment to a slot, is
 available for Windows apps only.
 
 Here's how Dewi could plan the new checkout for Harbolnas. On Monday, the pipeline deploys version 2 to staging. On
 Tuesday, the team tests the staging address and then routes 10 percent of real shoppers to it for a day. On Wednesday
-night, well before the sale, Dewi swaps and watches the error rate. If anything looks wrong, she swaps back within a
-minute. During the sale itself nobody deploys anything: the safest release is the one you finish early.
+morning, days before the sale and with everybody at their desks, Dewi swaps and watches the error rate. If anything
+looks wrong, she swaps back within a minute or two.
+During the sale itself nobody deploys anything: the safest release is the one you finish early.
 
 ### 5. Domains, security and networking at a glance
 
@@ -247,7 +266,7 @@ App Service has a building block for each:
 | Built-in authentication | Inbound | Sign-in with Microsoft Entra ID, Google, GitHub and others before any request reaches your code | All |
 | Access restrictions | Inbound | Allow or deny traffic by IP range, service tag or subnet | All |
 | Private endpoint | Inbound | A private IP address in your virtual network; public access can be switched off | Basic, Standard, Premium |
-| Virtual network integration | Outbound | The app can reach private resources, such as a database behind a private endpoint | Basic and up |
+| Virtual network integration | Outbound | The app can reach private resources, such as the order service on `vm-app` or a database behind a private endpoint | Basic and up |
 | Managed identity | Outbound | The app gets its own Entra ID identity to call Key Vault, Storage or SQL without secrets | All |
 
 Built-in authentication, often called "Easy Auth", is handy for the staff-only admin portal: with a few settings,
@@ -265,7 +284,7 @@ App Service isn't the only place to run a website in Azure. Here's how it compar
 | **You manage** | OS, runtime, web server, patches, scaling design | Code, settings, plan size and count | Container images, scale rules | Front-end code and small APIs |
 | **You deploy** | Software installed on a VM | A code package or a container | A container image (as revisions) | Static files built from a Git repository |
 | **Scaling** | Scale sets (Lunch 23) | Instances in a plan, autoscale | Replicas from zero upwards with event-driven rules | Content served from many locations worldwide, automatically |
-| **You pay for** | VM hours and disks | Plan instances (Free tier for learning) | Resources used per second, or dedicated workload profiles | A free plan or a paid Standard plan |
+| **You pay for** | VM hours and disks | Plan instances (Free tier for learning) | Resources used per second, or dedicated workload profiles | A free plan for personal projects, or the paid Standard plan |
 | **Pick it when** | You need full OS control or legacy software | You host web apps and APIs on a supported stack | You run microservices, background workers or event-driven containers | You publish single-page apps and static sites |
 | **Nusantara example** | A legacy service that syncs the stores' POS terminals | The storefront and the admin portal | Inventory and recommendation microservices (Lunch 13) | The 12.12 promotion microsite |
 
@@ -275,9 +294,10 @@ workload a set of containers that should scale independently, possibly down to z
 a classic web app or API on a supported language, App Service is usually the shortest path to production.
 
 For the storefront, the choice is App Service on Linux with the Python stack. In production, Nusantara Retail would
-use at least the Standard tier with two or more instances for availability, an autoscale rule for Harbolnas, a staging
-slot for every release, HTTPS Only with a managed certificate on `www.nusantararetail.co.id`, and Key Vault references
-for secrets. Customer data must stay in Indonesia, so production would run in Indonesia Central (Jakarta), after
+use Premium v3 with two or more instances in two zones, a schedule plus an autoscale rule for Harbolnas, a staging slot
+and an honest warm-up page for every release, HTTPS Only with a managed certificate on `www.nusantararetail.co.id`, and
+Key Vault references for secrets.
+Customer data must stay in Indonesia, so production would run in Indonesia Central (Jakarta), after
 checking that the chosen tier is offered there. The labs use Southeast Asia, where every tier is available.
 
 Moving the web tier doesn't move the data. The product database still sits on the old server next to the pantry, and
@@ -307,20 +327,20 @@ What to watch for:
 
 ## ✅ Knowledge check (≈5 minutes)
 
-1. The storefront and the admin portal share one Standard S1 plan with two instances. To save money over the weekend,
-   Dewi stops the admin portal app. How much does the bill drop?
+1. The sale is over. Three things are left in the plan: two extra instances, a staging slot, and a test app that Dewi
+   has stopped. Which of them still costs money?
    <details><summary>Show answer</summary>
 
-   It doesn't drop at all. You pay for the plan's instances, and stopping one app leaves both instances running. To
-   save money, scale the plan in or down, or move the admin portal to a cheaper plan.
+   The two extra instances. You pay for the plan's instances; slots and apps, running or stopped, are guests on them and
+   cost nothing extra. Remove the instances by hand, or let a scale-in rule do it.
 
    </details>
-2. Ibu Sari wants zero-downtime releases through a staging slot and automatic scaling for Harbolnas, at the lowest
-   possible price. Which is the lowest tier that offers both?
+2. Two instances are running, and one of them answers every page with an error. Shoppers keep landing on it. Which
+   switch did Dewi forget?
    <details><summary>Show answer</summary>
 
-   Standard (for example S1). It's the first tier with deployment slots (five per app) and autoscale; Basic has
-   dedicated instances but neither feature.
+   Health check, with a path such as `/health`. The front ends then skip an instance that keeps failing. It's off until
+   you set a path, waits for ten failed answers by default, and needs a second instance to take over.
 
    </details>
 3. After a swap, the production storefront starts writing orders into the *test* database. What went wrong, and how do
@@ -344,8 +364,9 @@ What to watch for:
    fast for shoppers all over Indonesia and as cheap as possible. App Service, Container Apps or Static Web Apps?
    <details><summary>Show answer</summary>
 
-   Static Web Apps: it serves static files from many locations close to the visitors, has a free plan and creates
-   preview environments for pull requests. There is no server-side code to host, so App Service would be overkill.
+   Static Web Apps: it serves static files from many locations close to the visitors and creates preview
+   environments for pull requests. The free plan is meant for personal projects, so a business site takes the Standard
+   plan. There is no server-side code to host, so App Service would be overkill.
 
    </details>
 
@@ -356,11 +377,11 @@ What to watch for:
 - You pay for the App Service plan (tier × size × instances), not for the apps. Stopping an app doesn't stop the bill,
   and Free F1 is for learning only.
 - Scale up for bigger instances or more features; scale out for more instances. Deployment slots and autoscale start at
-  the Standard tier, and scaling out needs a stateless app.
+  the Standard tier, several zones at Premium, and scaling out needs a stateless app.
 - App settings become environment variables; secrets belong in Key Vault references; environment-specific values
   should be sticky slot settings.
-- Deployment slots let you test on production hardware and swap with no downtime, and swapping back is a quick
-  rollback that needs no redeployment.
+- Deployment slots let you test on production hardware and swap with no downtime, as long as only status 200
+  counts as warm. Swapping back is a quick rollback that needs no redeployment.
 
 ## 🗒️ Field notes from Stefanus
 
@@ -374,7 +395,7 @@ What to watch for:
 
 ## 🔬 Your lab: Move the storefront to PaaS
 
-You'll deploy Nusantara Retail's Python storefront to a Linux App Service plan on the Free tier with `az webapp up`,
+You'll create a Linux App Service plan on the Free tier, deploy Nusantara Retail's Python storefront to it,
 configure the store name as an app setting, force HTTPS and watch the log stream. Then you delete a required setting on
 purpose, read the logs to find the cause, and fix it. In the optional stretch you move to Standard, deploy version 2 to
 a staging slot and swap it into production while a script checks that no request fails.
@@ -392,4 +413,4 @@ a staging slot and swap it into production while a script checks that no request
 
 ⬅️ [Lunch 09 · Load Balancing (Basic): Azure Load Balancer](../09-load-balancing-basic/README.md) · 🏠 [Course home](../../README.md) · [Lunch 11 · Relational Databases (Basic): Azure SQL](../11-relational-databases-basic/README.md) ➡️
 
-<sub>Last validated: October 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
