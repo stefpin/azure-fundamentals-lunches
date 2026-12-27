@@ -14,14 +14,14 @@ require_az
 banner "Lab 10 clean-up"
 delete_lunch_rgs 10
 
-# If `az webapp up` created the group before you ran Task 1, it has no lab tags.
+# If the group was created without Task 1 (older versions of this lab), it has no lab tags.
 rg_state="$(az_q group show --name "$RG" --query properties.provisioningState)"
 if [[ -n "$rg_state" && "$rg_state" != "Deleting" ]]; then
   info "Deleting untagged resource group ${RG}..."
   az group delete --name "$RG" --yes --no-wait
 fi
 
-info "Removing local build files (${OUT_DIR}) and the az webapp up defaults (app/.azure)..."
+info "Removing local build files (${OUT_DIR}) and old command defaults (app/.azure)..."
 rm -rf "${OUT_DIR}" "${LAB_DIR}/app/.azure"
 
 info "Done. Deletion continues in the background for a few minutes."
