@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
 # Lab 10 · solution.sh — reference solution for the core tasks (Free F1 plan).
-# It uses the explicit commands (plan create + webapp create + webapp deploy),
-# which do the same as the one-step `az webapp up` from Task 2 but will keep
-# working after `az webapp up` is removed from the Azure CLI.
+# It uses the same commands as Task 2: plan create, webapp create and webapp
+# deploy. (The old one-step `az webapp up` stops with an error since CLI 2.93.)
 #     bash solution.sh
 #     WITH_SLOT=1 bash solution.sh    # also the stretch: S1, staging slot, v2, swap (💲💲)
 # Safe to re-run.
@@ -43,6 +42,7 @@ banner "Package and deploy version 1.0 (the build takes a few minutes)"
 mkdir -p "$OUT_DIR"
 rm -f "${OUT_DIR}/storefront-v1.zip"
 (cd "${LAB_DIR}/app" && python3 -m zipfile -c "${OUT_DIR}/storefront-v1.zip" app.py requirements.txt)
+sleep 30   # the settings changes above restart the build service; let it finish
 az webapp deploy -g "$RG" -n "$APP" --src-path "${OUT_DIR}/storefront-v1.zip" --type zip --output none
 
 HOST="$(az webapp show -g "$RG" -n "$APP" --query defaultHostName --output tsv)"
@@ -63,6 +63,7 @@ if [[ "${WITH_SLOT:-0}" == "1" ]]; then
   sed -i 's/^APP_VERSION = "1.0"/APP_VERSION = "2.0"/' "${OUT_DIR}/v2/app.py"
   rm -f "${OUT_DIR}/storefront-v2.zip"
   (cd "${OUT_DIR}/v2" && python3 -m zipfile -c "${OUT_DIR}/storefront-v2.zip" app.py requirements.txt)
+  sleep 30   # same reason as above
   az webapp deploy -g "$RG" -n "$APP" --slot staging --src-path "${OUT_DIR}/storefront-v2.zip" --type zip --output none
 
   az webapp deployment slot swap -g "$RG" -n "$APP" --slot staging --target-slot production --output none
