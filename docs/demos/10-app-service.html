@@ -133,7 +133,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
     <section class="stage" aria-label="Animated diagram">
       <svg id="stage" viewBox="0 0 960 560" role="img" aria-labelledby="svgTitle svgDesc">
         <title id="svgTitle">Requests flowing through App Service front ends to the instances of an App Service plan, autoscale, and a staging slot swap</title>
-        <desc id="svgDesc">Customers on the left send requests to the App Service front ends, which route them to up to three instances of a Standard S1 plan on the right. Each instance runs the production slot and, later, a staging slot. Dewi, bottom left, deploys and tests version 2 in staging before it is swapped into production.</desc>
+        <desc id="svgDesc">Customers on the left send requests to the App Service front ends, which route them to up to three instances of a Premium v3 plan on the right. Each instance runs the production slot and, later, a staging slot. Dewi, bottom left, deploys and tests version 2 in staging before it is swapped into production.</desc>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" class="arrowhead"/>
@@ -141,7 +141,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
         </defs>
 
         <!-- Static scenery: the App Service plan -->
-        <g class="region"><rect x="372" y="24" width="568" height="500" rx="18"/><text x="392" y="52" class="title">App Service plan · Standard S1 · Linux</text></g>
+        <g class="region"><rect x="372" y="24" width="568" height="500" rx="18"/><text x="392" y="52" class="title">App Service plan · Premium v3 · Linux</text></g>
         <text id="t-plan" x="920" y="52" text-anchor="end" class="small">1 instance</text>
 
         <!-- Instances (VMs) of the plan -->
@@ -217,7 +217,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
         <g id="c-autoscale" class="callout" data-el>
           <rect x="22" y="296" width="168" height="112" rx="10"/>
           <text x="106" y="322" text-anchor="middle" class="title">Autoscale rule</text>
-          <text x="106" y="346" text-anchor="middle" class="small">CPU &gt; 70% for 10 min</text>
+          <text x="106" y="346" text-anchor="middle" class="small">avg CPU &gt; 70%, 10 min</text>
           <text x="106" y="366" text-anchor="middle" class="small">→ add 1 instance</text>
           <text x="106" y="386" text-anchor="middle" class="small">max 3, scale in later</text>
         </g>
@@ -286,7 +286,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
 [
   {
     "title": "Patching on Friday nights",
-    "text": "Nusantara Retail's storefront runs on two VMs that Dewi patches every Friday night: the operating system, Python, the certificate and nginx, one VM at a time. Harbolnas, the 12.12 sale, is eight weeks away and needs extra capacity for a single evening. In this demo you move the shop to Azure App Service, where Microsoft runs the servers and Dewi only ships code.",
+    "text": "Nusantara Retail's storefront runs on two VMs that Dewi patches every Friday night: the operating system, Python, the certificate and nginx, one VM at a time. Harbolnas, the 12.12 sale, is eight weeks away and needs extra capacity for a single night. In this demo you move the shop to Azure App Service, where Microsoft runs the servers and Dewi only ships code.",
     "highlight": [
       "n-cust"
     ],
@@ -300,7 +300,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
   },
   {
     "title": "Front ends and workers",
-    "text": "Every request for the shop's address first reaches the App Service front ends. They terminate HTTPS, pick a healthy instance and forward the request. The instances are the workers of your App Service plan: here one Standard S1 virtual machine running Linux. Your code runs in the production slot on that instance, and nobody signs in to patch it.",
+    "text": "Every request for the shop's address first reaches the App Service front ends. They terminate HTTPS, pick an instance and forward the request. The instances are the workers of your App Service plan: here one Premium v3 virtual machine running Linux, to keep the picture simple; a real shop runs two or more, in two zones. Your code runs in the production slot on that instance, and nobody signs in to patch it.",
     "highlight": [
       "n-fe",
       "n-p1"
@@ -328,7 +328,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
   },
   {
     "title": "Harbolnas traffic arrives",
-    "text": "Twelve December, eight in the evening. Traffic triples within minutes, and the single instance runs at 94 percent CPU. Pages slow down and some requests time out. Scaling up to a bigger size would help for a while, but it restarts the app and still has a ceiling. Scaling out adds more instances of the same size, and the front ends share the load between them.",
+    "text": "Twelve December, midnight. The doors open, traffic triples within minutes, and the single instance runs at 94 percent CPU. Pages slow down and some requests time out. Scaling up to a bigger size would help for a while, but it restarts the app and still has a ceiling. Scaling out adds more instances of the same size, and the front ends share the load between them.",
     "set": {
       "t-p1c": "CPU 94% · slow"
     },
@@ -375,7 +375,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
   },
   {
     "title": "Autoscale adds instances",
-    "text": "An autoscale rule watches the plan's average CPU. Above 70 percent for ten minutes, it adds an instance, up to three. Each new instance starts the same deployed code, and the front ends send it traffic straight away. CPU settles around 40 percent everywhere. When the rush is over, a scale-in rule removes the extra instances again, so you stop paying for them.",
+    "text": "An autoscale rule watches the plan's CPU. When the average of the last ten minutes passes 70 percent, it adds an instance, up to three. That takes a few minutes, so for a night you know, a schedule adds them in advance. Each new instance starts the same code, and the front ends send it traffic straight away. When the rush is over, a scale-in rule removes the extra instances again, so you stop paying for them.",
     "show": [
       "z-w2",
       "z-w3",
@@ -467,7 +467,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
   },
   {
     "title": "Rewind: add a staging slot",
-    "text": "Let's rewind. Standard and higher tiers include deployment slots: live apps with their own host names that run on the same instances as production. Dewi creates a slot called staging and copies production's settings into it. The slot costs nothing extra because it shares the plan's instances, but it does use some of their CPU and memory.",
+    "text": "Let's rewind to a quiet Monday, days before the sale. Standard and higher tiers include deployment slots: live apps with their own host names that run on the same instances as production. Dewi creates a slot called staging and copies production's settings into it. The slot costs nothing extra because it shares the plan's instances, but it does use some of their CPU and memory.",
     "hide": [
       "c-direct"
     ],
@@ -515,7 +515,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
   },
   {
     "title": "Deploy and test in staging",
-    "text": "Dewi deploys version 2 to the staging slot and opens its own address, which ends in -staging.azurewebsites.net. Customers never see it: the production host name still routes every shopper to version 1. She tests the checkout, reads the log stream and fixes a typo, all while the sale keeps running on version 1.",
+    "text": "Dewi deploys version 2 to the staging slot and opens its own address, which ends in -staging.azurewebsites.net. Customers never see it: the production host name still routes every shopper to version 1. She tests the checkout, reads the log stream and fixes a typo, all while shoppers keep buying on version 1.",
     "show": [
       "w-dewi-fe",
       "w-fe-s3"
@@ -561,7 +561,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
   },
   {
     "title": "Warm-up before the swap",
-    "text": "Dewi starts a swap with production as the target. App Service first applies production's sticky settings to the staging instances and restarts them. Then it sends a request to every staging instance and waits until each one answers. Production keeps serving version 1 the whole time, so shoppers notice nothing of the preparation.",
+    "text": "Dewi starts a swap with production as the target. App Service first applies production's sticky settings to the staging instances and restarts them. Then it asks every staging instance for a page and waits for an answer. By default any answer counts, even an error, so Dewi named a warm-up page and accepts only status 200. Production keeps serving version 1 the whole time.",
     "show": [
       "c-swap"
     ],
@@ -722,7 +722,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
         "delay": 1.6
       }
     ],
-    "tip": "In Lab 10 you deploy this storefront to a Free F1 plan with az webapp up, set the STORE_NAME app setting, force HTTPS and read the log stream. The stretch goal repeats today's staging-slot swap on a Standard S1 plan."
+    "tip": "In Lab 10 you deploy this storefront to a Free F1 plan in three steps (plan, web app, zip deploy), set the STORE_NAME app setting, force HTTPS and read the log stream. The stretch goal repeats today's staging-slot swap on a Standard S1 plan."
   }
 ]
 </script>
@@ -736,7 +736,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
    "title": "Front end, scale out, dan swap slot tanpa downtime",
    "lede": "Ikuti request seorang pembeli melewati App Service, saksikan autoscale menambah instance untuk promo 12.12, dan lihat slot staging menjalani warm-up lalu di-swap ke production. Tekan ▶ Putar untuk menonton, atau telusuri langkah demi langkah dengan Lanjut dan Kembali.",
    "svgTitle": "Request yang mengalir melalui front end App Service ke instance-instance sebuah App Service plan, autoscale, dan swap slot staging",
-   "svgDesc": "Pelanggan di sebelah kiri mengirim request ke front end App Service, yang meneruskannya ke hingga tiga instance plan Standard S1 di sebelah kanan. Setiap instance menjalankan slot production dan, kemudian, sebuah slot staging. Dewi, di kiri bawah, men-deploy dan menguji versi 2 di staging sebelum di-swap ke production."
+   "svgDesc": "Pelanggan di sebelah kiri mengirim request ke front end App Service, yang meneruskannya ke hingga tiga instance plan Premium v3 di sebelah kanan. Setiap instance menjalankan slot production dan, kemudian, sebuah slot staging. Dewi, di kiri bawah, men-deploy dan menguji versi 2 di staging sebelum di-swap ke production."
   },
   "steps": [
    {
@@ -745,7 +745,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
    },
    {
     "title": "Front end dan worker",
-    "text": "Setiap request untuk alamat toko lebih dulu sampai di front end App Service. Front end mengakhiri HTTPS, memilih instance yang sehat, lalu meneruskan request. Instance adalah worker dari App Service plan Anda: di sini satu virtual machine Standard S1 yang menjalankan Linux. Kode Anda berjalan di slot production pada instance itu, dan tak seorang pun login untuk mem-patch-nya."
+    "text": "Setiap request untuk alamat toko lebih dulu sampai di front end App Service. Front end mengakhiri HTTPS, memilih satu instance, lalu meneruskan request. Instance adalah worker dari App Service plan Anda: di sini satu virtual machine Premium v3 dengan Linux, supaya gambarnya sederhana; toko sungguhan memakai dua atau lebih, di dua zona. Kode Anda berjalan di slot production pada instance itu, dan tak seorang pun login untuk mem-patch-nya."
    },
    {
     "title": "Sebuah request menempuh jalurnya",
@@ -753,14 +753,14 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
    },
    {
     "title": "Lalu lintas Harbolnas datang",
-    "text": "12 Desember, pukul delapan malam. Lalu lintas melonjak tiga kali lipat dalam hitungan menit, dan satu-satunya instance berjalan pada CPU 94 persen. Halaman melambat dan sebagian request timeout. Scale up ke ukuran yang lebih besar akan membantu sementara, tetapi me-restart aplikasi dan tetap punya batas atas. Scale out menambah instance berukuran sama, dan front end membagi beban di antara mereka.",
+    "text": "12 Desember, tepat tengah malam. Pintu dibuka, lalu lintas melonjak tiga kali lipat dalam hitungan menit, dan satu-satunya instance berjalan pada CPU 94 persen. Halaman melambat dan sebagian request timeout. Scale up ke ukuran yang lebih besar akan membantu sementara, tetapi me-restart aplikasi dan tetap punya batas atas. Scale out menambah instance berukuran sama, dan front end membagi beban di antara mereka.",
     "set": {
      "t-p1c": "CPU 94% · lambat"
     }
    },
    {
     "title": "Autoscale menambah instance",
-    "text": "Sebuah aturan autoscale memantau rata-rata CPU plan. Jika di atas 70 persen selama sepuluh menit, aturan itu menambah satu instance, hingga tiga. Setiap instance baru menjalankan kode yang sama yang sudah di-deploy, dan front end langsung mengirim lalu lintas kepadanya. CPU turun ke sekitar 40 persen di semua instance. Setelah keramaian usai, aturan scale in menghapus instance tambahan, sehingga Anda berhenti membayarnya.",
+    "text": "Sebuah aturan autoscale memantau CPU plan. Jika rata-rata sepuluh menit terakhir melewati 70 persen, aturan itu menambah satu instance, hingga tiga. Itu butuh beberapa menit, jadi untuk malam yang sudah Anda ketahui, sebuah jadwal menambahnya lebih dulu. Setiap instance baru menjalankan kode yang sama, dan front end langsung mengirim lalu lintas kepadanya. Setelah keramaian usai, aturan scale in menghapus instance tambahan, sehingga Anda berhenti membayarnya.",
     "set": {
      "t-p1c": "CPU 41% · melayani",
      "t-p2c": "CPU 38% · melayani",
@@ -784,7 +784,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
    },
    {
     "title": "Putar ulang: tambahkan slot staging",
-    "text": "Mari kita putar ulang. Tier Standard ke atas menyertakan deployment slot: aplikasi hidup dengan host name sendiri yang berjalan di instance yang sama dengan production. Dewi membuat slot bernama staging dan menyalin setting production ke dalamnya. Slot itu tidak menambah biaya karena berbagi instance milik plan, tetapi memang memakai sebagian CPU dan memorinya.",
+    "text": "Mari kita putar ulang ke Senin yang tenang, beberapa hari sebelum promo. Tier Standard ke atas menyertakan deployment slot: aplikasi hidup dengan host name sendiri yang berjalan di instance yang sama dengan production. Dewi membuat slot bernama staging dan menyalin setting production ke dalamnya. Slot itu tidak menambah biaya karena berbagi instance milik plan, tetapi memang memakai sebagian CPU dan memorinya.",
     "set": {
      "t-p1c": "CPU 41% · melayani",
      "t-p2c": "CPU 38% · melayani",
@@ -798,7 +798,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
    },
    {
     "title": "Deploy dan uji di staging",
-    "text": "Dewi men-deploy versi 2 ke slot staging dan membuka alamatnya sendiri, yang berakhiran -staging.azurewebsites.net. Pelanggan tidak pernah melihatnya: host name production tetap mengarahkan setiap pembeli ke versi 1. Ia menguji checkout, membaca log stream, dan memperbaiki salah ketik, semuanya sementara promo tetap berjalan di versi 1.",
+    "text": "Dewi men-deploy versi 2 ke slot staging dan membuka alamatnya sendiri, yang berakhiran -staging.azurewebsites.net. Pelanggan tidak pernah melihatnya: host name production tetap mengarahkan setiap pembeli ke versi 1. Ia menguji checkout, membaca log stream, dan memperbaiki salah ketik, semuanya sementara pembeli tetap berbelanja di versi 1.",
     "set": {
      "t-s1": "v2",
      "t-s2": "v2",
@@ -811,7 +811,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
    },
    {
     "title": "Warm-up sebelum swap",
-    "text": "Dewi memulai swap dengan production sebagai target. App Service lebih dulu menerapkan setting sticky milik production ke instance staging dan me-restart-nya. Lalu ia mengirim sebuah request ke setiap instance staging dan menunggu sampai masing-masing menjawab. Production tetap melayani versi 1 sepanjang waktu, jadi pembeli tidak merasakan apa pun dari persiapan ini.",
+    "text": "Dewi memulai swap dengan production sebagai target. App Service lebih dulu menerapkan setting sticky milik production ke instance staging dan me-restart-nya. Lalu ia meminta sebuah halaman ke setiap instance staging dan menunggu jawabannya. Secara default jawaban apa pun diterima, bahkan error, jadi Dewi menentukan halaman warm-up dan hanya menerima status 200. Production tetap melayani versi 1 sepanjang waktu.",
     "set": {
      "t-s1c": "warm-up selesai ✓",
      "t-s2c": "warm-up selesai ✓",
@@ -855,7 +855,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
    {
     "title": "Rangkuman",
     "text": "Front end mengakhiri HTTPS dan meneruskan request ke instance di App Service plan. Tier, ukuran, dan jumlah instance plan menentukan fitur dan harganya. Autoscale menambah instance saat beban naik dan menghapusnya setelahnya. Deployment slot memungkinkan Dewi menguji rilis di perangkat keras production, men-swap-nya tanpa downtime, dan swap balik saat ada yang salah.",
-    "tip": "Di Lab 10, Anda men-deploy toko ini ke plan Free F1 dengan az webapp up, mengatur app setting STORE_NAME, memaksa HTTPS, dan membaca log stream. Tantangan tambahannya mengulang swap slot staging ini di plan Standard S1."
+    "tip": "Di Lab 10, Anda men-deploy toko ini ke plan Free F1 dalam tiga langkah (plan, web app, deploy zip), mengatur app setting STORE_NAME, memaksa HTTPS, dan membaca log stream. Tantangan tambahannya mengulang swap slot staging ini di plan Standard S1."
    }
   ],
   "svg": {
@@ -868,7 +868,7 @@ path.is-flow.is-ok{stroke:var(--ok) !important}
    "empty": "kosong",
    "settings copied": "setting tersalin",
    "Autoscale rule": "Aturan autoscale",
-   "CPU > 70% for 10 min": "CPU > 70% selama 10 mnt",
+   "avg CPU > 70%, 10 min": "CPU > 70%, 10 menit",
    "→ add 1 instance": "→ tambah 1 instance",
    "max 3, scale in later": "maks. 3, lalu scale in",
    "Risky deploy": "Deploy berisiko",
