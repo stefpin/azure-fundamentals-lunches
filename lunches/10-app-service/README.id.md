@@ -33,8 +33,8 @@ Setelah makan siang ini, Anda akan mampu:
 ## 🏪 Sementara itu di Nusantara Retail
 
 Jumat, pukul 21.40. Dewi masih di kantor. Sejak Makan Siang 09, toko online berjalan di dua virtual machine
-(*komputer virtual*) di belakang load balancer, dan berhasil melewati kegagalan server pertamanya tanpa kehilangan satu
-penjualan pun. Harga yang harus dibayar adalah Jumat malamnya: patch Ubuntu di satu VM, keluarkan VM itu dari pool,
+(*komputer virtual*) di belakang load balancer, dan berhasil pulih dari kegagalan server pertamanya dalam hitungan
+detik. Harga yang harus dibayar adalah Jumat malamnya: patch Ubuntu di satu VM, keluarkan VM itu dari pool,
 update Python, perpanjang sertifikat, restart nginx, masukkan kembali, lalu ulangi di VM satunya. "Saya ini developer,"
 keluhnya, "tapi waktu saya lebih banyak habis untuk mengurus server daripada menulis fitur checkout."
 
