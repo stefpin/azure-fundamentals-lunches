@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 10 di YouTube (19 menit)](https://youtu.be/Ad8XyXAbw80) · juga dalam [bahasa Inggris](https://youtu.be/8nDmNK1bnyY)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 3:** Layanan platform dan data
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 02, 06 (09 membantu)
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -65,7 +67,8 @@ bangunan, listrik, air, dan keamanan, sedangkan Anda cukup membawa koper berisi 
 Anda: kalau pintunya dibiarkan terbuka, itu bukan salah pemilik kos.
 
 App Service menjalankan **.NET, Java (Java SE, Tomcat, dan JBoss), Node.js, Python, dan PHP** di Windows atau Linux.
-Python hanya berjalan di Linux. Jika stack Anda (kombinasi bahasa dan runtime) tidak ada di daftar, atau aplikasi Anda
+Python dan PHP hanya berjalan di Linux.
+Jika stack Anda (kombinasi bahasa dan runtime) tidak ada di daftar, atau aplikasi Anda
 sudah dikemas sebagai image (paket berisi aplikasi beserta semua kebutuhannya), App Service juga bisa menjalankan
 **custom container** (*kontainer*). Platform ini mengenal setiap stack bawaannya: ketika Dewi men-deploy kode Python,
 App Service bisa menginstal paket-paket dari `requirements.txt` dan menjalankan aplikasinya dengan Gunicorn, sebuah
@@ -85,7 +88,7 @@ Kudu) menerima kode baru dari CLI, dari GitHub Actions, atau dari portal.
 ```mermaid
 flowchart LR
   shopper["Browser pembeli"] -->|HTTPS| fe["Front end App Service<br/>terminasi TLS dan routing"]
-  subgraph plan["App Service plan asp-nusa (Linux, S1, 2 instance)"]
+  subgraph plan["App Service plan asp-nusa (Linux, P0v3, 2 instance)"]
     w1["Instance 1<br/>storefront"]
     w2["Instance 2<br/>storefront"]
   end
@@ -136,24 +139,33 @@ fitur apa saja yang Anda dapatkan:
 | **Free (F1)** | Bersama (shared), 60 menit CPU per hari | 1 | Tidak | Tidak | Tidak (hanya `azurewebsites.net`) | Belajar, demo singkat |
 | **Shared (D1)** | Bersama, hanya Windows | 1 | Tidak | Tidak | Tidak ada TLS untuk custom domain | Situs hobi yang mungil |
 | **Basic (B1–B3)** | Dedicated | 3, manual | Tidak | Tidak | Ya | Dev/test, situs production kecil |
-| **Standard (S1–S3)** | Dedicated | 10 | Ya | 5 per aplikasi | Ya | Sebagian besar aplikasi web production |
-| **Premium v3 dan v4** | Dedicated, perangkat keras lebih cepat, opsi yang dioptimalkan untuk memori | 30 | Ya | 20 per aplikasi | Ya | Production yang sibuk, aplikasi yang lebih besar |
+| **Standard (S1–S3)** | Dedicated | 10 | Ya | 5 per aplikasi | Ya | Aplikasi web production yang cukup di satu zona |
+| **Premium v3 dan v4** | Dedicated, perangkat keras lebih cepat, opsi yang dioptimalkan untuk memori | 30 | Ya | 20 per aplikasi | Ya | Aplikasi web production baru; bisa disebar ke beberapa zona |
 | **Isolated v2** | Dedicated, di dalam virtual network Anda sendiri (App Service Environment v3) | 100 | Ya | 20 per aplikasi | Ya | Isolasi jaringan yang ketat, skala sangat besar |
 
-Angka-angka ini adalah batas yang dipublikasikan saat tulisan ini dibuat (Oktober 2026); periksa halaman batas (limits)
-App Service sebelum Anda merancang dengan berpatokan padanya. Dua baris layak dilihat dua kali untuk Nusantara Retail.
+Angka-angka ini adalah batas yang dipublikasikan saat tulisan ini dibuat (Desember 2026); periksa halaman batas (limits)
+App Service sebelum Anda merancang dengan berpatokan padanya. Tiga baris layak dilihat dua kali untuk Nusantara Retail.
 Basic punya komputasi dedicated, tetapi tanpa **deployment slot** dan tanpa **autoscale**. Standard adalah tier pertama
-yang punya keduanya, itulah sebabnya Standard biasanya menjadi titik awal untuk toko production.
+yang punya keduanya, tetapi plan-nya tidak bisa disebar ke beberapa availability zone, padahal toko sudah berjalan di
+dua zona sejak Makan Siang 09. Plan **Premium** bisa, mulai dari dua instance, dan Microsoft memang menyarankan Premium
+untuk aplikasi web baru. Kejutan yang menyenangkan: di daftar harga AS untuk Linux (Desember 2026), ukuran terkecil
+Premium v3, yaitu P0v3 dengan memori 4 GB, sedikit lebih murah daripada S1 dengan 1,75 GB. Periksa harga di region Anda,
+dan mulailah dari Premium kalau bisa, karena sebagian plan lama tidak bisa naik ke sana di kemudian hari.
 
 Ada dua cara untuk mendapatkan tenaga lebih:
 
-- **Scale up** (vertikal): pindahkan plan ke ukuran yang lebih besar atau tier yang lebih tinggi, misalnya dari S1 ke S2
-  atau ke P1v3. Setiap instance mendapat CPU dan memori lebih banyak, atau plan mendapat fitur tambahan. Anda tidak perlu
+- **Scale up** (vertikal): pindahkan plan ke ukuran yang lebih besar atau tier yang lebih tinggi, misalnya dari P0v3 ke
+  P1v3. Setiap instance mendapat CPU dan memori lebih banyak, atau plan mendapat fitur tambahan. Anda tidak perlu
   men-deploy ulang apa pun, meskipun aplikasinya akan di-restart.
 - **Scale out** (horizontal): tambahkan instance berukuran sama, misalnya dari satu menjadi tiga. Anda bisa melakukannya
   secara manual (Basic ke atas), dengan aturan **autoscale** yang bereaksi terhadap metrik seperti CPU atau terhadap
   jadwal (Standard ke atas), atau, pada plan Premium v2, v3, dan v4, dengan **automatic scaling**, di mana platform yang
   memutuskan berdasarkan lalu lintas HTTP.
+
+Aturan berbasis metrik melihat ke belakang, jadi reaksinya terlambat: dengan rata-rata sepuluh menit, lonjakan CPU dari
+35 ke 94 persen baru membuat aturan itu bergerak setelah sekitar enam menit. Untuk lonjakan yang sudah Anda ketahui,
+seperti promo yang dimulai tepat tengah malam, biarkan sebuah **jadwal** menambah instance setengah jam sebelumnya, dan
+simpan aturannya untuk lonjakan yang tidak terduga.
 
 Bayangkan antrean kasir minimarket menjelang Lebaran. Pemilik toko bisa mengganti mesin kasir dengan yang lebih cepat
 (scale up), atau membuka dua kasir tambahan yang sama persis (scale out). Cara kedua bisa terus ditambah selama masih
@@ -165,15 +177,14 @@ mengganti tier nanti cukup beberapa menit, bukan sebuah migrasi. Lingkungan deve
 Basic. Production layak mendapat plan sendiri, agar uji coba yang sibuk tidak memperlambat toko. Plan yang berjalan
 sepanjang tahun bisa dibeli dengan diskon lewat reservation atau Azure savings plan for compute—keduanya berupa komitmen
 pemakaian jangka panjang dengan imbalan harga lebih murah (Makan Siang 19 membandingkan pilihan-pilihannya). Di region
-yang memiliki availability zone (*zona ketersediaan*) (Makan Siang 03), tier yang lebih tinggi juga bisa menyebarkan
-instance sebuah plan ke beberapa zona, sehingga kegagalan satu zona tidak menutup toko; periksa tier mana dan berapa
-jumlah instance minimum yang dibutuhkan zone redundancy di region Anda.
+yang memiliki availability zone (*zona ketersediaan*) (Makan Siang 03), plan Premium dan Isolated v2 bisa menyebarkan
+instance-nya ke beberapa zona, mulai dari dua instance, sehingga kegagalan satu zona tidak menutup toko.
 
 Scale out hanya berjalan mulus jika aplikasinya **stateless** (tidak menyimpan status apa pun di server). Jika kode Dewi
-menyimpan keranjang belanja di memori proses server web, pembeli yang request berikutnya mendarat di instance lain akan
-melihat keranjang kosong. Status (*state*) seharusnya disimpan di database atau cache (Makan Siang 11 dan 12). App
-Service bisa "menempelkan" sebuah browser ke satu instance dengan cookie afinitas (*affinity cookie*), tetapi itu solusi
-tambal sulam, bukan desain.
+menyimpan keranjang belanja di memori proses server web, semua keranjang lenyap begitu proses itu di-restart, dan sebuah
+swap selalu memulai aplikasinya dari awal. Menambah instance menyembunyikan masalah ini: secara default, App Service
+"menempelkan" setiap browser ke satu instance dengan cookie sesi (*affinity cookie*). Itu solusi tambal sulam, bukan
+desain. Status (*state*) seharusnya disimpan di database atau cache (Makan Siang 11 dan 12).
 
 > [!WARNING]
 > Menghentikan (stop) sebuah web app (*aplikasi web*) **tidak** menghentikan tagihan. Instance milik plan tetap
@@ -187,8 +198,7 @@ beberapa jalur, dan semuanya berakhir di deployment endpoint yang sama:
 
 | Opsi | Cara kerjanya | Gunakan saat |
 |---|---|---|
-| `az webapp up` | Satu perintah yang membuat resource group, plan, dan aplikasi, men-zip folder saat ini, lalu men-deploy-nya | Anda ingin deployment pertama yang cepat. Azure CLI 2.87 (Juni 2026) secara resmi menandainya deprecated (usang); perintah ini masih berjalan |
-| `az webapp create` + `az webapp deploy` | Anda membuat resource secara eksplisit, lalu mengunggah paket zip. Dengan `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, App Service menginstal dependensi Anda | Skrip, lab, dan pipeline sederhana |
+| `az webapp create` + `az webapp deploy` | Anda membuat resource secara eksplisit, lalu mengunggah paket zip. Dengan `SCM_DO_BUILD_DURING_DEPLOYMENT=true`, App Service menginstal dependensi Anda | Deployment pertama Anda, lab, skrip, dan pipeline sederhana. Perintah lama `az webapp up` sudah dipensiunkan: sejak Azure CLI 2.93 (November 2026), perintah itu hanya mengembalikan pesan error |
 | GitHub Actions atau Azure Pipelines | Setiap push memicu build, test, dan deploy, idealnya ke slot staging | Pengembangan dalam tim dan rilis yang bisa diulang |
 | Deployment Center | Halaman portal yang menghubungkan repositori dan menuliskan workflow untuk Anda | Penyiapan CI/CD (build dan deploy otomatis setiap kali kode berubah) pertama Anda, tanpa menulis YAML (format file konfigurasi workflow) |
 | Container image | App Service menarik image dari Azure Container Registry atau registry lain (gudang penyimpanan image) | Anda sudah mengirimkan aplikasi sebagai container |
@@ -216,7 +226,9 @@ luar kode:
   password—membaca secret yang sebenarnya. Tak seorang pun perlu menempelkan password ke portal lagi (Makan Siang 15).
 - **General settings** memilih versi runtime, startup command, **HTTPS Only**, versi TLS minimum, **Always On** (Basic
   ke atas) yang menjaga aplikasi tetap termuat di antara request, dan path **health check** (alamat yang dipanggil App
-  Service untuk memeriksa kesehatan setiap instance).
+  Service untuk memeriksa kesehatan setiap instance). Health check mati sampai Anda mengisi path itu. Setelahnya, App
+  Service meminta halaman itu ke setiap instance satu kali per menit, dan setelah sepuluh jawaban gagal (nilai default;
+  minimal dua) front end melewatkan instance tersebut. Fitur ini butuh minimal dua instance.
 
 Ketika terjadi masalah, App Service memberi Anda beberapa jendela untuk mengintip ke dalam aplikasi. **Log stream**
 menampilkan apa yang ditulis aplikasi ke konsolnya, secara langsung, di portal atau dengan `az webapp log tail`.
@@ -248,7 +260,7 @@ sequenceDiagram
   Note over S: Dewi men-deploy v2 dan mengujinya di host name staging
   A->>S: Terapkan slot setting milik production, restart instance
   A->>S: Request warm-up ke setiap instance
-  S-->>A: Setiap instance menjawab
+  S-->>A: Setiap instance menjawab dengan 200
   A->>P: Alihkan routing: production kini melayani v2 yang sudah warm-up
   C->>P: Shop (belanja, dilayani v2, tidak ada request yang hilang)
   Note over S: Staging kini berisi v1. Swap lagi untuk rollback
@@ -258,8 +270,16 @@ Production tetap menyajikan kode lama sampai setiap instance staging selesai di-
 menjawab sebuah request warm-up. Baru setelah itu App Service mengalihkan routing, sehingga tidak ada request yang
 hilang. Jika bagian keuangan menemukan bug setengah jam kemudian, Dewi cukup melakukan swap lagi: versi sebelumnya masih
 ter-deploy di slot staging, jadi versi itu di-warm-up dan dikembalikan dalam satu atau dua menit, tanpa deploy ulang dan
-tanpa downtime. Untuk kehati-hatian ekstra, **swap with preview** berhenti sejenak setelah langkah setting, sehingga Anda
-bisa menguji staging dengan konfigurasi production sebelum menyelesaikan swap.
+tanpa downtime. Pesanan yang masuk sementara itu tetap ada di database: swap mengembalikan kode dan setting, bukan data.
+Untuk kehati-hatian ekstra, **swap with preview** berhenti sejenak setelah langkah setting, sehingga Anda bisa menguji
+staging dengan konfigurasi production sebelum menyelesaikan swap.
+
+> [!WARNING]
+> Secara default, jawaban **apa pun** dianggap siap, bahkan error 500. Beri tahu App Service halaman mana yang harus
+> ditanya dan jawaban mana yang diterima: isi app setting `WEBSITE_SWAP_WARMUP_PING_PATH` (misalnya `/health`) dan
+> `WEBSITE_SWAP_WARMUP_PING_STATUSES` (`200`). Kalau versi baru lalu menjawab dengan error, swap berhenti dan production
+> tetap berjalan. Buat halaman itu jujur: halaman itu harus memeriksa setting dan layanan yang benar-benar dibutuhkan
+> aplikasi.
 
 Ibaratnya restoran dengan dua dapur. Koki menyiapkan menu baru di dapur cadangan dan mencicipinya dulu, sementara tamu
 tetap dilayani dari dapur utama. Begitu semua kompor di dapur cadangan sudah panas dan hidangannya siap, para pelayan
@@ -270,15 +290,17 @@ Apa yang ikut berpindah bersama kode saat swap, dan apa yang tetap tinggal di sl
 ikut berpindah, kecuali Anda menandainya sebagai **deployment slot setting** (sering disebut setting *sticky*, alias
 "lengket" pada slotnya). Begitulah caranya staging mempertahankan koneksi ke database uji cobanya sendiri: tandai
 sebagai sticky, maka koneksi itu tidak akan pernah sampai ke production. Beberapa hal selalu tinggal di slotnya,
-termasuk custom domain, sertifikat TLS, **HTTPS Only**, pengaturan scale, access restrictions, dan managed identity. Slot
-juga bisa menerima sebagian lalu lintas sungguhan, misalnya 10 persen pembeli, untuk menguji perubahan pada pengguna
+termasuk custom domain, sertifikat TLS, **HTTPS Only**, pengaturan scale, access restrictions, virtual
+network integration, dan managed identity.
+Slot juga bisa menerima sebagian lalu lintas sungguhan, misalnya 10 persen pembeli, untuk menguji perubahan pada pengguna
 nyata sebelum swap penuh. Satu detail untuk Linux: auto swap, yang melakukan swap otomatis setelah setiap deployment ke
 sebuah slot, hanya tersedia untuk aplikasi Windows.
 
 Begini cara Dewi bisa merencanakan checkout baru untuk Harbolnas. Senin, pipeline men-deploy versi 2 ke staging. Selasa,
-tim menguji alamat staging, lalu mengarahkan 10 persen pembeli sungguhan ke sana selama sehari. Rabu malam, jauh sebelum
-promo dimulai, Dewi melakukan swap dan memantau tingkat error. Jika ada yang terlihat janggal, ia melakukan swap balik
-dalam satu menit. Selama promo berlangsung, tidak ada yang men-deploy apa pun: rilis paling aman adalah rilis yang
+tim menguji alamat staging, lalu mengarahkan 10 persen pembeli sungguhan ke sana selama sehari. Rabu pagi, beberapa hari
+sebelum promo dan selagi semua orang ada di mejanya, Dewi melakukan swap dan memantau tingkat error. Jika ada yang
+terlihat janggal, ia melakukan swap balik dalam satu atau dua menit.
+Selama promo berlangsung, tidak ada yang men-deploy apa pun: rilis paling aman adalah rilis yang
 selesai lebih awal.
 
 ### 5. Domain, keamanan, dan jaringan sekilas
@@ -293,7 +315,7 @@ terbuka untuk seluruh internet. App Service punya satu blok bangunan untuk setia
 | Autentikasi bawaan (built-in authentication) | Masuk | Sign-in dengan Microsoft Entra ID (*ID Microsoft Entra*), Google, GitHub, dan lainnya sebelum request apa pun mencapai kode Anda | Semua |
 | Access restrictions | Masuk | Mengizinkan atau menolak lalu lintas berdasarkan rentang IP, service tag, atau subnet | Semua |
 | Private endpoint (*titik akhir privat*) | Masuk | Alamat IP privat di virtual network (*jaringan virtual*) Anda; akses publik bisa dimatikan | Basic, Standard, Premium |
-| Virtual network integration | Keluar (outbound) | Aplikasi bisa menjangkau resource privat, seperti database di balik private endpoint | Basic ke atas |
+| Virtual network integration | Keluar (outbound) | Aplikasi bisa menjangkau resource privat, seperti layanan pesanan di `vm-app` atau database di balik private endpoint | Basic ke atas |
 | Managed identity | Keluar | Aplikasi mendapat identitas Entra ID-nya sendiri untuk memanggil Key Vault, Storage, atau SQL tanpa secret | Semua |
 
 Autentikasi bawaan, sering disebut "Easy Auth", sangat praktis untuk portal admin yang khusus staf: dengan beberapa
@@ -313,7 +335,7 @@ tetangganya:
 | **Yang Anda kelola** | OS, runtime, server web, patch, desain scaling | Kode, setting, ukuran plan dan jumlah instance | Container image, aturan scale | Kode front-end dan API kecil |
 | **Yang Anda deploy** | Perangkat lunak yang diinstal di VM | Paket kode atau container | Container image (sebagai revision) | File statis yang di-build dari repositori Git |
 | **Scaling** | Scale set (Makan Siang 23) | Instance dalam plan, autoscale | Replika dari nol ke atas dengan aturan berbasis event | Konten disajikan otomatis dari banyak lokasi di seluruh dunia |
-| **Yang Anda bayar** | Jam VM dan disk | Instance plan (tier Free untuk belajar) | Resource yang dipakai per detik, atau workload profile dedicated | Paket gratis atau paket Standard berbayar |
+| **Yang Anda bayar** | Jam VM dan disk | Instance plan (tier Free untuk belajar) | Resource yang dipakai per detik, atau workload profile dedicated | Paket gratis untuk proyek pribadi, atau paket Standard berbayar |
 | **Pilih jika** | Anda butuh kendali penuh atas OS atau perangkat lunak lama | Anda meng-host aplikasi web dan API pada stack yang didukung | Anda menjalankan microservice, background worker, atau container berbasis event | Anda menerbitkan single-page app dan situs statis |
 | **Contoh di Nusantara** | Layanan lama yang menyinkronkan terminal POS (mesin kasir) di toko-toko | Toko online dan portal admin | Microservice inventaris dan rekomendasi (Makan Siang 13) | Microsite promo 12.12 |
 
@@ -324,9 +346,10 @@ sampai nol? Lihatlah Container Apps. Untuk aplikasi web klasik atau API dengan b
 Service biasanya menjadi jalan tersingkat menuju production.
 
 Untuk toko online, pilihannya adalah App Service di Linux dengan stack Python. Di production, Nusantara Retail akan
-memakai setidaknya tier Standard dengan dua instance atau lebih demi ketersediaan, sebuah aturan autoscale untuk
-Harbolnas, slot staging untuk setiap rilis, HTTPS Only dengan managed certificate di `www.nusantararetail.co.id`, dan Key
-Vault reference untuk secret. Data pelanggan harus tetap di Indonesia, jadi production akan berjalan di Indonesia
+memakai Premium v3 dengan dua instance atau lebih di dua zona, jadwal plus aturan autoscale untuk Harbolnas, slot staging
+dan halaman warm-up yang jujur untuk setiap rilis, HTTPS Only dengan managed certificate di
+`www.nusantararetail.co.id`, dan Key Vault reference untuk secret.
+Data pelanggan harus tetap di Indonesia, jadi production akan berjalan di Indonesia
 Central (Jakarta), setelah dipastikan bahwa tier yang dipilih tersedia di sana. Lab memakai Southeast Asia, tempat semua
 tier tersedia.
 
@@ -359,21 +382,21 @@ Yang perlu diperhatikan:
 
 ## ✅ Uji pemahaman (≈5 menit)
 
-1. Toko online dan portal admin berbagi satu plan Standard S1 dengan dua instance. Untuk menghemat biaya selama akhir
-   pekan, Dewi menghentikan aplikasi portal admin. Berapa banyak tagihannya turun?
+1. Promo sudah selesai. Tiga hal tersisa di plan: dua instance tambahan, sebuah slot staging, dan aplikasi uji coba yang
+   sudah dihentikan Dewi. Mana yang masih memakan biaya?
    <details><summary>Lihat jawaban</summary>
 
-   Tidak turun sama sekali. Untuk berhemat, lakukan scale in atau scale down pada plan, atau pindahkan portal admin ke
-   plan yang lebih murah — *alasannya:* Anda membayar instance milik plan, dan menghentikan satu aplikasi tetap
-   membiarkan kedua instance berjalan.
+   Dua instance tambahan itu. Hapus secara manual, atau biarkan aturan scale in melakukannya — *alasannya:* Anda
+   membayar instance milik plan; slot dan aplikasi, berjalan atau berhenti, hanya tamu di sana dan tidak menambah biaya.
 
    </details>
-2. Ibu Sari menginginkan rilis tanpa downtime melalui slot staging dan scaling otomatis untuk Harbolnas, dengan harga
-   serendah mungkin. Tier terendah mana yang menawarkan keduanya?
+2. Dua instance berjalan, dan salah satunya menjawab setiap halaman dengan error. Pembeli terus mendarat di sana. Sakelar
+   mana yang dilupakan Dewi?
    <details><summary>Lihat jawaban</summary>
 
-   Standard (misalnya S1) — *alasannya:* Standard adalah tier pertama yang memiliki deployment slot (lima per aplikasi)
-   dan autoscale; Basic punya instance dedicated, tetapi tidak punya kedua fitur itu.
+   Health check, dengan path seperti `/health`. Setelah itu front end melewatkan instance yang terus gagal —
+   *alasannya:* fitur ini mati sampai Anda mengisi path-nya, secara default menunggu sepuluh jawaban gagal, dan butuh
+   instance kedua yang mengambil alih.
 
    </details>
 3. Setelah sebuah swap, toko online di production mulai menulis pesanan ke database *uji coba*. Apa yang salah, dan
@@ -399,9 +422,9 @@ Yang perlu diperhatikan:
    Apps, atau Static Web Apps?
    <details><summary>Lihat jawaban</summary>
 
-   Static Web Apps: layanan ini menyajikan file statis dari banyak lokasi yang dekat dengan pengunjung, punya paket
-   gratis, dan membuat lingkungan pratinjau untuk setiap pull request — *alasannya:* tidak ada kode sisi server yang
-   perlu di-host, jadi App Service akan berlebihan.
+   Static Web Apps: layanan ini menyajikan file statis dari banyak lokasi yang dekat dengan pengunjung dan membuat
+   lingkungan pratinjau untuk setiap pull request. Paket gratisnya untuk proyek pribadi, jadi situs bisnis memakai paket
+   Standard — *alasannya:* tidak ada kode sisi server yang perlu di-host, jadi App Service akan berlebihan.
 
    </details>
 
@@ -412,11 +435,12 @@ Yang perlu diperhatikan:
 - Anda membayar App Service plan (tier × ukuran × jumlah instance), bukan aplikasinya. Menghentikan aplikasi tidak
   menghentikan tagihan, dan Free F1 hanya untuk belajar.
 - Scale up untuk instance yang lebih besar atau fitur yang lebih banyak; scale out untuk instance yang lebih banyak.
-  Deployment slot dan autoscale dimulai dari tier Standard, dan scale out membutuhkan aplikasi yang stateless.
+  Deployment slot dan autoscale dimulai dari tier Standard, beberapa zona dari Premium, dan scale out membutuhkan
+  aplikasi yang stateless.
 - App settings menjadi environment variable; secret tempatnya di Key Vault reference; nilai yang khas untuk tiap
   lingkungan sebaiknya menjadi slot setting yang sticky.
-- Deployment slot memungkinkan Anda menguji di perangkat keras production dan melakukan swap tanpa downtime, dan swap
-  balik adalah rollback cepat yang tidak perlu deploy ulang.
+- Deployment slot memungkinkan Anda menguji di perangkat keras production dan melakukan swap tanpa downtime, asalkan
+  hanya status 200 yang dianggap siap. Swap balik adalah rollback cepat yang tidak perlu deploy ulang.
 
 ## 🗒️ Catatan lapangan dari Stefanus
 
@@ -431,8 +455,8 @@ Yang perlu diperhatikan:
 
 ## 🔬 Lab Anda: Memindahkan toko online ke PaaS
 
-Anda akan men-deploy toko online Python milik Nusantara Retail ke App Service plan Linux pada tier Free dengan
-`az webapp up`, mengonfigurasi nama toko sebagai app setting, memaksa HTTPS, dan menyaksikan log stream. Setelah itu
+Anda akan membuat App Service plan Linux di tier Free, men-deploy toko online Python milik Nusantara Retail ke sana,
+mengonfigurasi nama toko sebagai app setting, memaksa HTTPS, dan menyaksikan log stream. Setelah itu
 Anda sengaja menghapus sebuah setting yang wajib ada, membaca log untuk menemukan penyebabnya, lalu memperbaikinya. Di
 tantangan tambahan opsional, Anda pindah ke Standard, men-deploy versi 2 ke slot staging, lalu melakukan swap ke
 production sementara sebuah skrip memastikan tidak ada request yang gagal.
@@ -450,4 +474,4 @@ production sementara sebuah skrip memastikan tidak ada request yang gagal.
 
 ⬅️ [Makan Siang 09 · Load Balancing (Dasar): Azure Load Balancer](../09-load-balancing-basic/README.id.md) · 🏠 [Beranda kursus](../../README.id.md) · [Makan Siang 11 · Database Relasional (Dasar): Azure SQL](../11-relational-databases-basic/README.id.md) ➡️
 
-<sub>Terakhir divalidasi: Oktober 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
