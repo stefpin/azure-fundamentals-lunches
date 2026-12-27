@@ -25,7 +25,7 @@ or keep it as a maintenance log.
 | 07 | Error code for an anonymous request without a SAS (409 or 401); `--auth-mode key` file-share upload |
 | 08 | `enableIPForwarding`/`privateIPAddress` casing in CLI output; `nslookup`/`dig` in Cloud Shell; Run Command in a private subnet without outbound access |
 | 09 | SNAT error code; portal metric name "Health Probe Status" |
-| 10 | `az webapp up` deprecation (CLI 2.87) and the replacement commands in `solution.sh` |
+| 10 | `az webapp up` is retired (error since CLI 2.93): run the three steps of Task 2 once from start to end, and time the slot swap |
 | 11 | sqlcmd flavour in Cloud Shell (`-G` with a token file); `iconv` availability; free-offer limit (CLI help vs docs); property `useFreeLimit` |
 | 12 | Cloud Shell token for Cosmos DB data-plane RBAC; RU charge of a strong read; query-metrics header in the Python SDK |
 | 13 | `--registry-identity system` grants AcrPull; `az containerapp ingress update --target-port`; whether `containerapp env create` creates a workspace |
