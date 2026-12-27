@@ -170,15 +170,15 @@ can't we sell?"* Nobody answered. Every lunch moves Nusantara Retail one step cl
 
 ### Lunch 10 · Web Apps with Azure App Service
 - **Reading:** PaaS for web apps and APIs; App Service plans (OS, region, pricing tiers, scale up vs scale out,
-  autoscale); runtime stacks and containers; deployment options (`az webapp up`, zip deploy, GitHub Actions, deployment
-  center); configuration (app settings, connection strings, Key Vault references); deployment slots and swap; custom
+  autoscale); runtime stacks and containers; deployment options (zip deploy, GitHub Actions, deployment center, container
+  images); configuration (app settings, connection strings, Key Vault references); deployment slots and swap; custom
   domains and managed certificates; built-in authentication; access restrictions, VNet integration and private endpoints
   at a glance; log stream and Application Insights; App Service vs VMs vs Container Apps vs Static Web Apps.
 - **Demo (animation):** requests through the App Service front ends to workers; scale out; a staging slot warms up and
   swaps into production with no downtime.
 - **Video idea:** deploying from the CLI, app settings, log stream, a slot swap.
 - **Lab 10 · Move the storefront to PaaS (≈45 min, 💲 / 💲💲 for the slot stretch):** deploy the provided small web app
-  with `az webapp up` on the Free tier; app settings; HTTPS only; log stream; stretch: Standard plan, staging slot, swap.
+  as a zip file on the Free tier; app settings; HTTPS only; log stream; stretch: Standard plan, staging slot, swap.
   *Break & fix:* a broken app setting → error page. Verify: app running, setting present, HTTP 200 with the expected text.
 
 ### Lunch 11 · Relational Databases (Basic): Azure SQL
