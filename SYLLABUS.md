@@ -185,14 +185,14 @@ can't we sell?"* Nobody answered. Every lunch moves Nusantara Retail one step cl
 - **Reading:** relational vs non-relational data; choosing a database on Azure (Azure SQL family, Azure Database for
   PostgreSQL/MySQL flexible server, Azure Cosmos DB); Azure SQL deployment options (SQL Database single and elastic pool,
   SQL Managed Instance, SQL Server on Azure VMs); logical servers; purchasing models (DTU vs vCore), service tiers
-  (General Purpose, Business Critical, Hyperscale), serverless auto-pause and the free offer; connectivity (server
+  (General Purpose, Business Critical, Hyperscale), serverless auto-pause and the free tier; connectivity (server
   firewall rules, private endpoints later); Microsoft Entra authentication (Entra-only); built-in backups and point-in-time
   restore at a glance; tools (Query editor, VS Code, sqlcmd).
 - **Demo (animation):** an interactive "which database?" decision tree; a connection passing the gateway and firewall;
   serverless auto-pause and resume.
 - **Video idea:** creating a database with Entra-only authentication and querying it in the portal.
 - **Lab 11 · Nusantara Retail's orders database (≈45 min, 💲):** logical server with Entra-only auth; serverless or
-  free-offer database; firewall rule for your client; create and query an Orders table with sqlcmd and Query editor.
+  free-tier database; firewall rule for your client; create and query an Orders table with sqlcmd and Query editor.
   *Break & fix:* connection blocked by the firewall. Verify: Entra-only auth, database, firewall rule, rows in the table.
 
 ### Lunch 12 · NoSQL with Azure Cosmos DB
