@@ -247,7 +247,7 @@ untuk permintaan akhir bulan dari bagian keuangan. **Backup storage redundancy**
 backup) menentukan di mana file backup disimpan: locally redundant (LRS), zone-redundant (ZRS), geo-redundant (GRS,
 default), atau geo-zone-redundant (GZRS). Hanya GRS dan GZRS yang memungkinkan geo-restore. Anda bisa
 mengubahnya belakangan, tetapi hanya backup berikutnya yang memakai pengaturan baru (penerapannya bisa memakan waktu
-hingga 48 jam); penawaran gratis hanya mendukung LRS, dan tidak semua opsi tersedia di setiap region — periksa region Anda.
+hingga 48 jam); free tier hanya mendukung LRS, dan tidak semua opsi tersedia di setiap region — periksa region Anda.
 
 | Masalah | Alat pertama yang dipakai |
 |---|---|
