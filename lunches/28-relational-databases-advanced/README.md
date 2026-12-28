@@ -209,7 +209,7 @@ less good data you throw away — another reason to keep auditing on.
 finance's month-end request. **Backup storage redundancy** decides where the backup files live: locally redundant (LRS),
 zone-redundant (ZRS), geo-redundant (GRS, the default) or geo-zone-redundant (GZRS). Only GRS and GZRS make geo-restore
 possible. You can change it later, but only future backups
-use the new setting (it can take up to 48 hours); the free offer supports LRS only, and not every option exists in
+use the new setting (it can take up to 48 hours); the free tier supports LRS only, and not every option exists in
 every region — check yours.
 
 | Problem | First tool to reach for |
