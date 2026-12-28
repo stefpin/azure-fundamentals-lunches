@@ -11,8 +11,8 @@
 
 Nusantara Retail's orders move out of the SQL Server Express database next to the pantry and into Azure SQL Database.
 You create a logical server that accepts **only Microsoft Entra sign-ins** — no shared `sa` password exists — with
-yourself as the admin. You add a database, `sqldb-orders`, on the **free offer** (or on serverless compute with
-auto-pause if the free offer is not available to you). You open the server firewall for exactly one IP address, then
+yourself as the admin. You add a database, `sqldb-orders`, on the **free tier** (or on serverless compute with
+auto-pause if the free tier is not available to you). You open the server firewall for exactly one IP address, then
 create and query an `Orders` table from Cloud Shell with **sqlcmd** and from the portal **Query editor**. Finally, you
 break the firewall rule on purpose to see the error your users would get, and fix it.
 
@@ -22,7 +22,7 @@ flowchart LR
   shell["You in Cloud Shell<br/>sqlcmd + token"] -->|"TCP 1433<br/>rule: your Cloud Shell IP"| srv
   browser["You in the browser<br/>portal Query editor"] -.->|"rule: your browser's IP"| srv
   subgraph rg["rg-lunch11-&lt;suffix&gt;"]
-    srv["Logical server sql-nusa-&lt;suffix&gt;<br/>Microsoft Entra-only authentication"] --> db[("sqldb-orders<br/>free offer or serverless")]
+    srv["Logical server sql-nusa-&lt;suffix&gt;<br/>Microsoft Entra-only authentication"] --> db[("sqldb-orders<br/>free tier or serverless")]
   end
 ```
 
@@ -98,11 +98,12 @@ still creates an internal SQL admin with a random password, but Entra-only authe
 >   --query "[].{admin:login, type:administratorType, objectId:sid}" --output table
 > ```
 
-## Task 2 · Create the database on the free offer (or serverless)
+## Task 2 · Create the database on the free tier (or serverless)
 
-The **free offer** gives each subscription up to ten General Purpose serverless databases with a monthly allowance of
-compute, data and backup storage. You ask for it with `--use-free-limit`, and `--free-limit-exhaustion-behavior
-AutoPause` tells Azure to pause the database — never to bill you — if the allowance runs out.
+The **free tier** (older guides say *free offer*) gives each subscription up to ten General Purpose serverless databases
+with a monthly allowance of compute, data and backup storage. You ask for it with `--use-free-limit true`, and
+`--free-limit-exhaustion-behavior AutoPause` tells Azure to pause the database — never to bill you — if the allowance
+runs out.
 
 ```bash
 az sql db create \
@@ -111,13 +112,13 @@ az sql db create \
   --name "$DB" \
   --edition GeneralPurpose --family Gen5 --capacity 2 \
   --compute-model Serverless \
-  --use-free-limit \
+  --use-free-limit true \
   --free-limit-exhaustion-behavior AutoPause \
   --output none
 ```
 
 > [!IMPORTANT]
-> **If the free offer fails** — for example because your subscription already uses its free databases, they live in
+> **If the free tier fails** — for example because your subscription already uses its free databases, they live in
 > another region, or your subscription type is not eligible — create a regular **serverless** database with
 > auto-pause instead. It costs a little while it runs and only storage while it is paused:
 >
@@ -137,15 +138,15 @@ az sql db create \
 > fine for a lab.
 
 > [!TIP]
-> **Prefer the portal?** *Home › SQL databases › + Create*. On the free offer, a "Free offer applied" banner appears at
-> the top of the page and the cost summary shows zero. Choose the server from Task 1 and keep the defaults.
+> **Prefer the portal?** Open the *Azure SQL hub* ([aka.ms/azuresqlhub](https://aka.ms/azuresqlhub)), and under *Create a
+> database* select **Start free**. The cost summary shows zero. Choose the server from Task 1 and keep the defaults.
 
-> ✅ **Checkpoint:** the database exists on serverless compute (`GP_S_Gen5_…`) with an auto-pause delay. `freeOffer`
-> shows `True` if the free offer applied.
+> ✅ **Checkpoint:** the database exists on serverless compute (`GP_S_Gen5_…`). `freeTier` shows `True` if the free
+> tier applied. A free database always pauses after 15 idle minutes, whatever `autoPauseMinutes` shows.
 >
 > ```bash
 > az sql db show --resource-group "$RG" --server "$SQL_SERVER" --name "$DB" \
->   --query "{sku:currentServiceObjectiveName, status:status, autoPauseMinutes:autoPauseDelay, freeOffer:useFreeLimit, whenFreeUsedUp:freeLimitExhaustionBehavior}" \
+>   --query "{sku:currentServiceObjectiveName, status:status, autoPauseMinutes:autoPauseDelay, freeTier:useFreeLimit, whenFreeUsedUp:freeLimitExhaustionBehavior}" \
 >   --output table
 > ```
 
@@ -204,6 +205,10 @@ rm ~/.azsql-token                                                  # the token i
 
 </details>
 
+> [!NOTE]
+> **If `azsql` says it could not get an access token**, run `az login --use-device-code` once, finish the sign-in in your
+> browser, and try again. Cloud Shell signs you in automatically, but that sign-in doesn't cover every kind of token.
+
 First, check who you are inside the database:
 
 ```bash
@@ -211,7 +216,7 @@ azsql "$SQL_FQDN" "$DB" -W -Q "SELECT SUSER_SNAME() AS signed_in_as, DB_NAME() A
 ```
 
 You should see your own UPN — no password was involved. If you get error **40613** ("is not currently available"), a
-paused database is waking up: wait 30–60 seconds and run the command again.
+paused database is waking up, which generally takes about a minute: wait, then run the command again.
 
 Now create the table and the sample orders. Have a look at [`orders.sql`](orders.sql) first: it creates `dbo.Orders`
 and inserts seven orders from different stores. The script is safe to run twice.
@@ -302,7 +307,8 @@ bash cleanup.sh
 ```
 
 This deletes the resource group `rg-lunch11-<suffix>`, and with it the server, the database and the firewall rules.
-The lab created nothing outside the resource group. Deletion continues in the background for a few minutes.
+The lab created nothing outside the resource group. Deletion continues in the background for a few minutes, and a free
+database slot can take up to an hour to come back.
 
 ## 🩺 Troubleshooting
 
@@ -312,9 +318,9 @@ The lab created nothing outside the resource group. Deletion continues in the ba
 | `az sql server create` says the server name already exists | Server names are global DNS names; yours is already taken (perhaps by an old lab run) | Delete the old server, or set a new `SUFFIX` before sourcing `config.sh` |
 | `az sql db create` with `--use-free-limit` fails | No free database left in your subscription, free databases in another region, or a subscription type that is not eligible | Use the serverless command in the Task 2 box |
 | Error 40615: *Client with IP address '…' is not allowed to access the server* | No firewall rule matches your current IP — Cloud Shell's IP may have changed | Re-run the Task 3 commands, wait up to five minutes, retry |
-| Error 40613: *Database 'sqldb-orders' on server '…' is not currently available* | The serverless database is paused and is resuming | Wait 30–60 seconds and run the command again |
+| Error 40613: *Database 'sqldb-orders' on server '…' is not currently available* | The serverless database is paused and is resuming | Wait about a minute and run the command again |
 | `Login failed for user '<token-identified principal>'` | You are signed in to Azure as a different account from the server's Entra admin | Run `az account show --query user.name`; sign in as the admin or add yourself as a database user |
-| `Could not get a Microsoft Entra access token for Azure SQL` | Your Cloud Shell or CLI session has expired | Run `az login`, then try again |
+| `Could not get a Microsoft Entra access token for Azure SQL` | Cloud Shell's automatic sign-in doesn't cover this kind of token, or your session has expired | Run `az login --use-device-code`, finish the sign-in in the browser, then try again |
 | `sqlcmd: command not found` or a login timeout from your own PC | You are not in Cloud Shell, or your network blocks outbound port 1433 | Use Cloud Shell, or the portal Query editor (port 443 only) |
 
 ## 🚀 Stretch goals
@@ -327,8 +333,8 @@ The lab created nothing outside the resource group. Deletion continues in the ba
   need a firewall rule for your PC's address too.
 - If you used the serverless fallback, set `--auto-pause-delay 15` with `az sql db update`, close every tool, and check
   `az sql db show ... --query status` after about 20 minutes: it should say `Paused`.
-- On the free offer, open the database's *Overview › Free monthly vCore amount* metric and create an alert for when
-  fewer than 10,000 vCore-seconds remain.
+- On the free tier, open the database's *Overview › Free monthly vCore amount*, and create an alert on the metric *Free
+  amount remaining* for when it drops below 10,000 vCore-seconds.
 
 ## 🏁 Challenge brief
 
@@ -338,7 +344,7 @@ Build the following, any way you like (portal, CLI, Bicep):
    `lunch=11`) in your lab region.
 2. A logical server `sql-nusa-<suffix>` with **Microsoft Entra-only authentication** enabled and **your own account**
    as the Microsoft Entra admin.
-3. A database `sqldb-orders` on **General Purpose serverless** compute with auto-pause enabled — on the free offer if
+3. A database `sqldb-orders` on **General Purpose serverless** compute with auto-pause enabled — on the free tier if
    your subscription allows it.
 4. A server-level firewall rule that allows your **current Cloud Shell IP address**, and no rule that allows all Azure
    services or the whole internet.
@@ -350,4 +356,4 @@ Then run `bash verify.sh`. Stuck? Peek at `solution.sh` or switch to Guided mode
 
 ⬅️ [Lunch 11 reading](../../lunches/11-relational-databases-basic/README.md) · 🏠 [All labs](../README.md) · 🏠 [Course home](../../README.md)
 
-<sub>Last validated: October 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
