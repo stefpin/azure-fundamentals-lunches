@@ -9,7 +9,7 @@
 
 ## 🎯 Yang akan Anda bangun
 
-Data pesanan Nusantara Retail pindah dari database SQL Server Express di sebelah pantry ke Azure SQL Database. Anda membuat sebuah logical server yang **hanya menerima login Microsoft Entra** — tidak ada lagi kata sandi `sa` yang dipakai bersama — dengan diri Anda sendiri sebagai admin. Anda menambahkan sebuah database, `sqldb-orders`, memakai **free offer** (penawaran gratis), atau memakai komputasi serverless dengan auto-pause jika free offer tidak tersedia untuk Anda. Anda membuka firewall server untuk tepat satu alamat IP, lalu membuat dan meng-query tabel `Orders` dari Cloud Shell dengan **sqlcmd** dan dari **Query editor** di portal. Terakhir, Anda sengaja merusak aturan firewall untuk melihat error yang akan dialami pengguna Anda, lalu memperbaikinya.
+Data pesanan Nusantara Retail pindah dari database SQL Server Express di sebelah pantry ke Azure SQL Database. Anda membuat sebuah logical server yang **hanya menerima login Microsoft Entra** — tidak ada lagi kata sandi `sa` yang dipakai bersama — dengan diri Anda sendiri sebagai admin. Anda menambahkan sebuah database, `sqldb-orders`, memakai **free tier** (tingkat gratis), atau memakai komputasi serverless dengan auto-pause jika free tier tidak tersedia untuk Anda. Anda membuka firewall server untuk tepat satu alamat IP, lalu membuat dan meng-query tabel `Orders` dari Cloud Shell dengan **sqlcmd** dan dari **Query editor** di portal. Terakhir, Anda sengaja merusak aturan firewall untuk melihat error yang akan dialami pengguna Anda, lalu memperbaikinya.
 
 ```mermaid
 flowchart LR
@@ -17,7 +17,7 @@ flowchart LR
   shell["Anda di Cloud Shell<br/>sqlcmd + token"] -->|"TCP 1433<br/>aturan: IP Cloud Shell Anda"| srv
   browser["Anda di browser<br/>Query editor portal"] -.->|"aturan: IP browser Anda"| srv
   subgraph rg["rg-lunch11-&lt;suffix&gt;"]
-    srv["Logical server sql-nusa-&lt;suffix&gt;<br/>Microsoft Entra-only authentication"] --> db[("sqldb-orders<br/>free offer atau serverless")]
+    srv["Logical server sql-nusa-&lt;suffix&gt;<br/>Microsoft Entra-only authentication"] --> db[("sqldb-orders<br/>free tier atau serverless")]
   end
 ```
 
@@ -85,9 +85,9 @@ Pembuatan server memakan waktu satu sampai tiga menit. Perhatikan apa yang **tid
 >   --query "[].{admin:login, type:administratorType, objectId:sid}" --output table
 > ```
 
-## Tugas 2 · Membuat database dengan free offer (atau serverless)
+## Tugas 2 · Membuat database di free tier (atau serverless)
 
-**Free offer** memberi setiap subscription hingga sepuluh database General Purpose serverless dengan jatah bulanan untuk komputasi, data, dan penyimpanan backup. Anda memintanya dengan `--use-free-limit`, sedangkan `--free-limit-exhaustion-behavior AutoPause` memberi tahu Azure untuk menjeda database — dan tidak pernah menagih Anda — jika jatahnya habis.
+**Free tier** (di panduan lama disebut *free offer*) memberi setiap subscription hingga sepuluh database General Purpose serverless dengan jatah bulanan untuk komputasi, data, dan penyimpanan backup. Anda memintanya dengan `--use-free-limit true`, sedangkan `--free-limit-exhaustion-behavior AutoPause` memberi tahu Azure untuk menjeda database — dan tidak pernah menagih Anda — jika jatahnya habis.
 
 ```bash
 az sql db create \
@@ -96,13 +96,13 @@ az sql db create \
   --name "$DB" \
   --edition GeneralPurpose --family Gen5 --capacity 2 \
   --compute-model Serverless \
-  --use-free-limit \
+  --use-free-limit true \
   --free-limit-exhaustion-behavior AutoPause \
   --output none
 ```
 
 > [!IMPORTANT]
-> **Jika free offer gagal** — misalnya karena subscription Anda sudah memakai semua database gratisnya, database gratis itu berada di region lain, atau jenis subscription Anda tidak memenuhi syarat — buatlah database **serverless** biasa dengan auto-pause sebagai gantinya. Biayanya sedikit selama berjalan, dan hanya biaya penyimpanan selama dijeda:
+> **Jika free tier gagal** — misalnya karena subscription Anda sudah memakai semua database gratisnya, database gratis itu berada di region lain, atau jenis subscription Anda tidak memenuhi syarat — buatlah database **serverless** biasa dengan auto-pause sebagai gantinya. Biayanya sedikit selama berjalan, dan hanya biaya penyimpanan selama dijeda:
 >
 > ```bash
 > az sql db create \
@@ -118,13 +118,13 @@ az sql db create \
 > `--capacity 1` adalah jumlah vCore maksimum, `--min-capacity 0.5` jumlah minimum selama berjalan, dan `--auto-pause-delay 60` jumlah menit tanpa aktivitas sebelum database dijeda. Backup locally redundant adalah opsi termurah dan sudah cukup untuk keperluan lab.
 
 > [!TIP]
-> **Lebih suka portal?** *Home › SQL databases › + Create*. Dengan free offer, spanduk "Free offer applied" muncul di bagian atas halaman dan ringkasan biaya menunjukkan nol. Pilih server dari Tugas 1 dan biarkan pengaturan lainnya pada nilai bawaan.
+> **Lebih suka portal?** Buka *Azure SQL hub* ([aka.ms/azuresqlhub](https://aka.ms/azuresqlhub)), lalu di *Create a database* pilih **Start free**. Ringkasan biayanya menunjukkan nol. Pilih server dari Tugas 1 dan biarkan pengaturan lainnya pada nilai bawaan.
 
-> ✅ **Pemeriksaan:** database sudah ada dan berjalan di komputasi serverless (`GP_S_Gen5_…`) dengan auto-pause delay. `freeOffer` menunjukkan `True` jika free offer berhasil diterapkan.
+> ✅ **Pemeriksaan:** database sudah ada dan berjalan di komputasi serverless (`GP_S_Gen5_…`). `freeTier` menunjukkan `True` jika free tier berhasil diterapkan. Database gratis selalu dijeda setelah 15 menit tanpa aktivitas, apa pun yang ditunjukkan `autoPauseMinutes`.
 >
 > ```bash
 > az sql db show --resource-group "$RG" --server "$SQL_SERVER" --name "$DB" \
->   --query "{sku:currentServiceObjectiveName, status:status, autoPauseMinutes:autoPauseDelay, freeOffer:useFreeLimit, whenFreeUsedUp:freeLimitExhaustionBehavior}" \
+>   --query "{sku:currentServiceObjectiveName, status:status, autoPauseMinutes:autoPauseDelay, freeTier:useFreeLimit, whenFreeUsedUp:freeLimitExhaustionBehavior}" \
 >   --output table
 > ```
 
@@ -175,13 +175,16 @@ rm ~/.azsql-token                                                  # the token i
 
 </details>
 
+> [!NOTE]
+> **Jika `azsql` menyatakan tidak bisa mendapat token akses**, jalankan `az login --use-device-code` satu kali, selesaikan login di browser Anda, lalu coba lagi. Cloud Shell memang me-login-kan Anda secara otomatis, tetapi login itu tidak mencakup semua jenis token.
+
 Pertama, periksa siapa Anda di dalam database:
 
 ```bash
 azsql "$SQL_FQDN" "$DB" -W -Q "SELECT SUSER_SNAME() AS signed_in_as, DB_NAME() AS database_name;"
 ```
 
-Anda seharusnya melihat UPN Anda sendiri — tanpa kata sandi sama sekali. Jika Anda mendapat error **40613** ("is not currently available"), berarti database yang sedang dijeda sedang bangun: tunggu 30–60 detik, lalu jalankan perintahnya lagi.
+Anda seharusnya melihat UPN Anda sendiri — tanpa kata sandi sama sekali. Jika Anda mendapat error **40613** ("is not currently available"), berarti database yang sedang dijeda sedang bangun, dan itu umumnya butuh sekitar satu menit: tunggu, lalu jalankan perintahnya lagi.
 
 Sekarang buat tabel beserta contoh pesanannya. Lihat dulu isi [`orders.sql`](orders.sql): skrip ini membuat `dbo.Orders` dan memasukkan tujuh pesanan dari berbagai toko. Skrip ini aman dijalankan dua kali.
 
@@ -260,7 +263,7 @@ Setiap pemeriksaan seharusnya menampilkan **PASS**. Jika ada yang gagal, pesanny
 bash cleanup.sh
 ```
 
-Perintah ini menghapus resource group `rg-lunch11-<suffix>`, beserta server, database, dan aturan firewall di dalamnya. Lab ini tidak membuat apa pun di luar resource group tersebut. Penghapusan berlanjut di latar belakang selama beberapa menit.
+Perintah ini menghapus resource group `rg-lunch11-<suffix>`, beserta server, database, dan aturan firewall di dalamnya. Lab ini tidak membuat apa pun di luar resource group tersebut. Penghapusan berlanjut di latar belakang selama beberapa menit, dan jatah database gratis bisa butuh hingga satu jam untuk kembali.
 
 ## 🩺 Pemecahan masalah
 
@@ -270,9 +273,9 @@ Perintah ini menghapus resource group `rg-lunch11-<suffix>`, beserta server, dat
 | `az sql server create` menyatakan nama server sudah ada | Nama server adalah nama DNS global; nama Anda sudah terpakai (mungkin oleh lab yang pernah Anda jalankan sebelumnya) | Hapus server lama, atau tetapkan `SUFFIX` baru sebelum menjalankan `source` untuk `config.sh` |
 | `az sql db create` dengan `--use-free-limit` gagal | Tidak ada lagi database gratis yang tersisa di subscription Anda, database gratisnya berada di region lain, atau jenis subscription Anda tidak memenuhi syarat | Gunakan perintah serverless di kotak Tugas 2 |
 | Error 40615: *Client with IP address '…' is not allowed to access the server* | Tidak ada aturan firewall yang cocok dengan IP Anda saat ini — IP Cloud Shell mungkin sudah berubah | Jalankan ulang perintah-perintah di Tugas 3, tunggu hingga lima menit, lalu coba lagi |
-| Error 40613: *Database 'sqldb-orders' on server '…' is not currently available* | Database serverless sedang dijeda dan sedang dibangunkan | Tunggu 30–60 detik, lalu jalankan perintahnya lagi |
+| Error 40613: *Database 'sqldb-orders' on server '…' is not currently available* | Database serverless sedang dijeda dan sedang dibangunkan | Tunggu sekitar satu menit, lalu jalankan perintahnya lagi |
 | `Login failed for user '<token-identified principal>'` | Anda login ke Azure dengan akun yang berbeda dari Entra admin server | Jalankan `az account show --query user.name`; login sebagai admin atau tambahkan diri Anda sebagai pengguna database |
-| `Could not get a Microsoft Entra access token for Azure SQL` | Sesi Cloud Shell atau CLI Anda sudah kedaluwarsa | Jalankan `az login`, lalu coba lagi |
+| `Could not get a Microsoft Entra access token for Azure SQL` | Login otomatis Cloud Shell tidak mencakup jenis token ini, atau sesi Anda sudah kedaluwarsa | Jalankan `az login --use-device-code`, selesaikan login di browser, lalu coba lagi |
 | `sqlcmd: command not found` atau login timeout dari PC Anda sendiri | Anda tidak sedang berada di Cloud Shell, atau jaringan Anda memblokir port 1433 ke arah luar | Gunakan Cloud Shell, atau Query editor di portal (hanya butuh port 443) |
 
 ## 🚀 Tantangan tambahan
@@ -280,7 +283,7 @@ Perintah ini menghapus resource group `rg-lunch11-<suffix>`, beserta server, dat
 - Berikan akses baca-saja (read-only) kepada akun kedua di tenant Anda sendiri: di Query editor, jalankan `CREATE USER [user@yourtenant.onmicrosoft.com] FROM EXTERNAL PROVIDER;` dan `ALTER ROLE db_datareader ADD MEMBER [user@yourtenant.onmicrosoft.com];`, lalu login sebagai pengguna itu di jendela browser privat (incognito) dan coba jalankan sebuah `INSERT`.
 - Hubungkan dari **VS Code** dengan **ekstensi MSSQL** di PC Anda sendiri, memakai autentikasi Microsoft Entra ID. Anda juga memerlukan aturan firewall untuk alamat PC Anda.
 - Jika Anda memakai opsi pengganti serverless, atur `--auto-pause-delay 15` dengan `az sql db update`, tutup semua tool, lalu periksa `az sql db show ... --query status` setelah sekitar 20 menit: hasilnya seharusnya `Paused`.
-- Dengan free offer, buka metrik *Overview › Free monthly vCore amount* milik database dan buat alert (*pemberitahuan*) yang aktif saat sisa jatahnya kurang dari 10.000 vCore-detik.
+- Dengan free tier, buka *Overview › Free monthly vCore amount* milik database, lalu buat alert (*pemberitahuan*) pada metrik *Free amount remaining* yang aktif saat sisa jatahnya kurang dari 10.000 vCore-detik.
 
 ## 🏁 Ringkasan tantangan
 
@@ -288,7 +291,7 @@ Bangun hal-hal berikut dengan cara apa pun yang Anda suka (portal, CLI, Bicep):
 
 1. Resource group `rg-lunch11-<suffix>` yang dibuat dengan `ensure_rg` (atau diberi tag `course=azure-fundamentals-lunches` dan `lunch=11`) di region lab Anda.
 2. Logical server `sql-nusa-<suffix>` dengan **Microsoft Entra-only authentication** aktif dan **akun Anda sendiri** sebagai Microsoft Entra admin.
-3. Database `sqldb-orders` di komputasi **General Purpose serverless** dengan auto-pause aktif — memakai free offer jika subscription Anda mengizinkan.
+3. Database `sqldb-orders` di komputasi **General Purpose serverless** dengan auto-pause aktif — memakai free tier jika subscription Anda mengizinkan.
 4. Aturan firewall tingkat server yang mengizinkan **alamat IP Cloud Shell Anda saat ini**, dan tidak ada aturan yang mengizinkan semua layanan Azure atau seluruh internet.
 5. Tabel `dbo.Orders` dengan **setidaknya satu pesanan** di dalamnya (`orders.sql` menambahkan tujuh).
 
@@ -298,4 +301,4 @@ Lalu jalankan `bash verify.sh`. Buntu? Intip `solution.sh` atau beralih ke mode 
 
 ⬅️ [Bacaan Makan Siang 11](../../lunches/11-relational-databases-basic/README.id.md) · 🏠 [Semua lab](../README.id.md) · 🏠 [Beranda kursus](../../README.id.md)
 
-<sub>Terakhir divalidasi: Oktober 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
