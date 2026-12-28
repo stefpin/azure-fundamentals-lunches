@@ -15,6 +15,9 @@
 #   azsql asks the Azure CLI for a fresh token for Azure SQL, writes it to a private
 #   file in your home folder, runs sqlcmd and deletes the file again. No password is
 #   stored or typed anywhere.
+#   Cloud Shell signs you in automatically, but that sign-in doesn't cover every kind of
+#   token. If azsql can't get one, run this once and try again:
+#     az login --use-device-code
 #   If your machine has the newer Go-based sqlcmd instead, azsql uses that tool's
 #   built-in ActiveDirectoryDefault authentication method.
 # =============================================================================
@@ -54,16 +57,22 @@ azsql() {
     return "$rc"
   fi
 
-  local token_file="${HOME}/.azsql-token-$$"
+  local token_file="${HOME}/.azsql-token-$$" reason_file="${HOME}/.azsql-token-$$.err"
   ( umask 077
     az account get-access-token --resource https://database.windows.net \
-      --query accessToken --output tsv 2>/dev/null \
+      --query accessToken --output tsv 2>"$reason_file" \
       | tr -d '\r\n' | _azsql_utf16le > "$token_file" ) || true
   if [[ ! -s "$token_file" ]]; then
-    rm -f "$token_file"
-    echo "Could not get a Microsoft Entra access token for Azure SQL. Run 'az login' and try again." >&2
+    echo "Could not get a Microsoft Entra access token for Azure SQL." >&2
+    if [[ -s "$reason_file" ]]; then
+      echo "The Azure CLI said:" >&2
+      head -n 5 "$reason_file" >&2
+    fi
+    echo "Run 'az login --use-device-code' once, finish the sign-in in your browser, and try again." >&2
+    rm -f "$token_file" "$reason_file"
     return 1
   fi
+  rm -f "$reason_file"
 
   # -G = Microsoft Entra authentication, -P = token file, -I = QUOTED_IDENTIFIER ON, -l = login timeout (s)
   sqlcmd -S "$server" -d "$database" -G -P "$token_file" -I -l 60 "$@" || rc=$?
