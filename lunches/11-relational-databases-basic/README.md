@@ -128,7 +128,14 @@ use different tiers and sizes. A server lives in one region, and so do its datab
 Why would anyone choose a pool? Imagine forty small store databases. Each store is busy at its own opening hours and
 quiet the rest of the day. Sized one by one, every database needs enough capacity for its own peak, and most of that
 capacity sits idle. In a pool, they share capacity sized for the *combined* peak, which is far smaller than the sum of
-forty individual peaks. A pool stops paying off when the databases all peak at the same moment.
+forty individual peaks.
+
+Microsoft's rule of thumb for the pool size takes the larger of two numbers: all databases times their *average* use,
+and the databases that peak together times their *peak* use. Say each store averages 0.1 vCore and peaks at 2, and at
+most five stores are busy at the same time. Forty separate databases need 40 × 2 = 80 vCores. The pool needs the larger
+of 40 × 0.1 = 4 and 5 × 2 = 10, so 10 vCores are enough, and a vCore costs the same in a pool as in a single database.
+A pool stops paying off when the databases all peak at the same moment: on a sale night with every store busy, you are
+back at 80.
 
 ```mermaid
 flowchart TB
