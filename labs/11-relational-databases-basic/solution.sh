@@ -38,18 +38,18 @@ else
   info "Created ${SQL_SERVER} with ${MY_UPN} as the Microsoft Entra admin."
 fi
 
-banner "Task 2 · Database ${DB} (free offer first, serverless as the fallback)"
+banner "Task 2 · Database ${DB} (free tier first, serverless as the fallback)"
 if az sql db show --resource-group "$RG" --server "$SQL_SERVER" --name "$DB" --output none 2>/dev/null; then
   info "Database ${DB} already exists."
 elif az sql db create \
        --resource-group "$RG" --server "$SQL_SERVER" --name "$DB" \
        --edition GeneralPurpose --family Gen5 --capacity 2 \
        --compute-model Serverless \
-       --use-free-limit --free-limit-exhaustion-behavior AutoPause \
+       --use-free-limit true --free-limit-exhaustion-behavior AutoPause \
        --output none; then
-  info "Created ${DB} with the Azure SQL Database free offer."
+  info "Created ${DB} on the Azure SQL Database free tier."
 else
-  note "The free offer was not available here. Creating a serverless database with auto-pause instead."
+  note "The free tier was not available here. Creating a serverless database with auto-pause instead."
   az sql db create \
     --resource-group "$RG" --server "$SQL_SERVER" --name "$DB" \
     --edition GeneralPurpose --family Gen5 --capacity 1 \
