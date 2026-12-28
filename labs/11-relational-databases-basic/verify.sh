@@ -44,18 +44,20 @@ check_nonempty "Database ${DB} exists (Task 2)" "$db_status"
 slo="$(az_q sql db show --resource-group "$RG" --server "$SQL_SERVER" --name "$DB" --query currentServiceObjectiveName)"
 check_contains "Database runs on General Purpose serverless compute (GP_S_…) (Task 2)" "GP_S_" "$slo"
 
+free_limit="$(az_q sql db show --resource-group "$RG" --server "$SQL_SERVER" --name "$DB" --query useFreeLimit)"
 pause_delay="$(az_q sql db show --resource-group "$RG" --server "$SQL_SERVER" --name "$DB" --query autoPauseDelay)"
-if [[ "$pause_delay" =~ ^[0-9]+$ ]] && (( pause_delay > 0 )); then
+if [[ "${free_limit,,}" == "true" ]]; then
+  pass "Auto-pause is enabled: a free-tier database always pauses after 15 idle minutes (Task 2)"
+elif [[ "$pause_delay" =~ ^[0-9]+$ ]] && (( pause_delay > 0 )); then
   pass "Auto-pause is enabled (after ${pause_delay} idle minutes) (Task 2)"
 else
   fail "Auto-pause is enabled (Task 2) — got '${pause_delay:-<empty>}'; -1 means auto-pause is off"
 fi
 
-free_limit="$(az_q sql db show --resource-group "$RG" --server "$SQL_SERVER" --name "$DB" --query useFreeLimit)"
 if [[ "${free_limit,,}" == "true" ]]; then
-  info "The Azure SQL Database free offer is applied to ${DB}."
+  info "${DB} runs on the Azure SQL Database free tier."
 else
-  info "The free offer is not applied to ${DB}; normal serverless prices apply while it runs."
+  info "${DB} is not on the free tier; normal serverless prices apply while it runs."
 fi
 
 banner "Server firewall"
