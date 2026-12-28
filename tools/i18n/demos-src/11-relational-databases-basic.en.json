@@ -5,7 +5,7 @@
     "title": "Which database, how to get in, and what you pay",
     "lede": "Follow Nusantara Retail's orders through a “which database?” decision tree, a connection that meets the gateway, the firewall and Microsoft Entra ID, and a serverless database that pauses itself. Press ▶ Play to watch, or step through with Next and Back.",
     "svgTitle": "Choosing a database for Nusantara Retail's orders, connecting through the Azure SQL gateway and firewall, and serverless auto-pause",
-    "svgDesc": "Scene one is a decision tree that asks about the data, the engine and the control needed, and ends at Azure SQL Database. Scene two follows a client connection through the regional gateway, the server firewall and Microsoft Entra authentication. Scene three shows a serverless database that pauses when idle and resumes on the next connection, and the free offer allowance."
+    "svgDesc": "Scene one is a decision tree that asks about the data, the engine and the control needed, and ends at Azure SQL Database. Scene two follows a client connection through the regional gateway, the server firewall and Microsoft Entra authentication. Scene three shows a serverless database that pauses when idle and resumes on the next connection, and the free tier allowance."
   },
   "steps": [
     {
@@ -52,7 +52,7 @@
     },
     {
       "title": "Idle? It pauses itself",
-      "text": "After the last query at 13:00, nothing is connected. When the auto-pause delay passes, 60 minutes by default and 15 at the minimum, the database pauses. From then on the compute meter stops and you pay only for storage. A query window left open in a tool would keep it awake, so close your tools when you finish.",
+      "text": "After the last query at 13:00, nothing is connected. When the auto-pause delay passes, 60 minutes by default, 15 at the minimum and always 15 on the free tier, the database pauses. From then on the compute meter stops and you pay only for storage. A query window left open in a tool would keep it awake, so close your tools when you finish.",
       "set": {
         "t-sdb-status": "Paused · 0 vCores",
         "t-meter1": "storage only",
@@ -61,7 +61,7 @@
     },
     {
       "title": "The first login wakes it",
-      "text": "At 19:00 Dewi's test app connects again. The first attempt gets error 40613, database not currently available, while the database resumes, which usually takes under a minute. The app retries and gets in, and the compute meter starts again. Good retry logic matters; for a database that is busy all day, provisioned compute may be the better fit.",
+      "text": "At 19:00 Dewi's test app connects again. The first attempt gets error 40613, database not currently available, while the database resumes, which generally takes about a minute. The app retries and gets in, and the compute meter starts again. Good retry logic matters; for a database that is busy all day, provisioned compute may be the better fit.",
       "set": {
         "t-sdb-status": "Resuming, then online",
         "t-meter1": "compute (per second)",
@@ -69,12 +69,12 @@
       }
     },
     {
-      "title": "The free offer for small databases",
-      "text": "For development and labs, try the free offer. At the time of writing, each subscription gets up to ten free General Purpose serverless databases, each with 100,000 vCore-seconds of compute, 32 GB of data and 32 GB of backup storage every month. When the allowance runs out, the database pauses until next month, or keeps running and bills the extra if you chose that."
+      "title": "The free tier for small databases",
+      "text": "For development and labs, try the free tier, which older guides call the free offer. At the time of writing, each subscription gets up to ten free General Purpose serverless databases, each with 100,000 vCore-seconds of compute, 32 GB of data and 32 GB of backup storage every month. When the allowance runs out, the database pauses until next month, or keeps running and bills the extra. That second choice is final: you can't go back to pausing."
     },
     {
       "title": "Recap: choose, connect, pay",
-      "text": "Choose with questions: relational data, T-SQL, and no need for the operating system or instance features lead to Azure SQL Database. Connect through the gateway and a firewall that allows only known IP addresses, then sign in with Microsoft Entra-only authentication. Pay per second with serverless, let idle databases pause, and use the free offer for development.",
+      "text": "Choose with questions: relational data, T-SQL, and no need for the operating system or instance features lead to Azure SQL Database. Connect through the gateway and a firewall that allows only known IP addresses, then sign in with Microsoft Entra-only authentication. Pay per second with serverless, let idle databases pause, and use the free tier for development.",
       "tip": "In Lab 11 you build exactly this: an Entra-only server, a free or serverless sqldb-orders database, one firewall rule, and an Orders table you query from Cloud Shell and the portal."
     }
   ],
@@ -152,9 +152,9 @@
     "compute (per second)",
     "+ storage (always)",
     "19:00 · first login after a pause",
-    "error 40613 while it resumes (usually under",
-    "a minute), then the app retries and gets in",
-    "Free offer · per database, per month",
+    "error 40613 while it resumes (about a",
+    "minute), then the app retries and gets in",
+    "Free tier · per database, per month",
     "100,000 vCore-seconds · 32 GB data · 32 GB backup",
     "up to 10 per subscription",
     "example: a third used this month",
@@ -172,7 +172,7 @@
     "Serverless bills per",
     "second; idle databases",
     "pause themselves",
-    "Free offer for dev/test",
+    "Free tier for dev/test",
     "Next: build it yourself in Lab 11"
   ]
 }
