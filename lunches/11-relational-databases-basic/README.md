@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 11 on YouTube (19 min)](https://youtu.be/eYRTBmj6_bg) · also in [Bahasa Indonesia](https://youtu.be/kgi7_y4sMgc)
+
 > **Track:** Core month · **Level:** Basic · **Part 3:** Platform services and data
 > **Time:** 60 minutes · **Prerequisite lunches:** 02, 05
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -23,7 +25,7 @@ By the end of this lunch you will be able to:
 
 - **Choose** a database service for a workload by comparing Azure SQL Database, Azure SQL Managed Instance, SQL Server on Azure VMs, Azure Database for PostgreSQL and MySQL, and Azure Cosmos DB.
 - **Explain** what an Azure SQL logical server is and how databases and elastic pools relate to it.
-- **Compare** the DTU and vCore purchasing models, the vCore service tiers, serverless compute and the free offer.
+- **Compare** the DTU and vCore purchasing models, the vCore service tiers, serverless compute and the free tier.
 - **Describe** how a connection reaches a database — gateway, firewall, Microsoft Entra authentication — and why Entra-only authentication is the safer default.
 
 ## 🏪 Meanwhile at Nusantara Retail
@@ -152,7 +154,7 @@ Azure SQL Database offers two **purchasing models**. Both give you the same engi
 |---|---|---|
 | What you buy | **DTUs** (Database Transaction Units): a fixed blend of CPU, memory and I/O | a number of **vCores** on a chosen hardware generation, with storage sized separately |
 | Service tiers | Basic, Standard, Premium | General Purpose, Business Critical, Hyperscale |
-| Strengths | simple, predictable price for small, steady databases | flexible; serverless compute; Azure Hybrid Benefit and reservations for provisioned compute |
+| Strengths | simple, predictable price for small, steady databases | flexible; serverless compute; reservations for provisioned compute; Azure Hybrid Benefit (not on Hyperscale, which has no SQL Server licence fee) |
 | Typical use | a small departmental app, a quick prototype | most new production workloads |
 
 You are not locked in. A database can move between tiers, and from the DTU model to the vCore model, with a scaling
@@ -163,32 +165,34 @@ Within the vCore model, the **service tier** decides the architecture underneath
 
 | Tier | How it works, in one line | Good for |
 |---|---|---|
-| **General Purpose** | stateless compute nodes in front of remote, highly durable storage | most business applications, dev/test; serverless and the free offer live here |
+| **General Purpose** | stateless compute nodes in front of remote, highly durable storage | smaller and less demanding applications, dev/test; the free tier lives here |
 | **Business Critical** | several replicas kept in sync on fast local SSD storage | low-latency transactional apps that need the fastest failover; includes a readable replica for reports |
-| **Hyperscale** | compute separated from a distributed layer of page servers and a log service | large or fast-growing databases, up to 128 TB, with quick scaling and restores |
+| **Hyperscale** | compute separated from a distributed layer of page servers and a log service | most business workloads: the tier Microsoft recommends, up to 128 TB, with quick scaling and restores |
 
 Next comes the **compute tier**. **Provisioned** compute reserves a fixed number of vCores, billed per hour whether
 you use them or not. **Serverless** compute, available in General Purpose and Hyperscale, scales automatically
 between a minimum and a maximum number of vCores and bills per second for what the database actually uses.
 
-General Purpose serverless can also **auto-pause**: after a period with no connections (the auto-pause delay, 60
-minutes by default and 15 minutes at minimum) the database pauses, and you pay only for storage. The next connection
-wakes it up. Resuming usually takes under a minute, and the first connection attempt fails with error **40613**
-("database not currently available") while that happens, so applications need retry logic. Auto-pause for Hyperscale
-serverless was still in preview at the time of writing.
+General Purpose serverless can also **auto-pause**: after a period with no connections (the auto-pause delay: 60
+minutes by default, 15 at minimum, and always 15 on the free tier) the database pauses, and you pay only for storage.
+The next connection wakes it up. Resuming generally takes about a minute, and the first connection attempt fails with
+error **40613** ("database not currently available") while that happens, so applications need retry logic. Auto-pause
+for Hyperscale serverless was still in preview at the time of writing.
 
-Finally, the **free offer**. At the time of writing (October 2026), every subscription can create up to ten free
-General Purpose serverless databases. Each one gets 100,000 vCore-seconds of compute, 32 GB of data and 32 GB of
-backup storage every month, renewed for the life of the subscription. That is about 28 hours of one busy vCore per
-month — plenty for development and labs. When the allowance runs out, you choose what happens: the database pauses
-until the next month (the default), or it keeps running and bills the extra usage. Free databases have limits: at most
-4 vCores, 7 days of point-in-time restore, locally redundant backups only, and no elastic pools or failover groups.
-Check the current terms before you rely on them.
+Finally, the **free tier**, which older guides call the free offer. At the time of writing (December 2026), every
+subscription can create up to ten free General Purpose serverless databases. Each one gets 100,000 vCore-seconds of
+compute, 32 GB of data and 32 GB of backup storage every month, renewed for the life of the subscription. That is about
+28 hours of one busy vCore per month — plenty for development and labs. When the allowance runs out, you choose what
+happens: the database pauses until the next month (the default), or it keeps running and bills the extra usage. The
+second choice is a one-way door: you can't switch that database back to pausing. Free databases have limits: at most 4
+vCores, an auto-pause delay that is fixed at 15 minutes, 7 days of point-in-time restore, locally redundant backups
+only, no service-level agreement (SLA), and no elastic pools or failover groups. Check the current terms before you rely
+on them.
 
 > [!TIP]
 > Auto-pause only works when nothing is connected. A query window or an object explorer left open in a tool keeps the
 > database awake — and burns compute or free vCore-seconds. Close your tools when you finish, and set a metric alert on
-> the free amount remaining if you use the free offer.
+> the free amount remaining if you use the free tier.
 
 ### 4. Getting in: gateway, firewall and Microsoft Entra authentication
 
@@ -246,13 +250,20 @@ encrypted at rest with **transparent data encryption** (TDE) using a service-man
 
 ### 5. Built-in backups and the tools you will use
 
-Pak Budi's USB drive can finally retire. Azure SQL Database backs up every database automatically: a full backup
-every week, a differential backup every 12 or 24 hours, and a transaction log backup about every 10 minutes. Together
-they allow **point-in-time restore** (PITR) to any moment inside the retention window — 7 days by default, adjustable
-from 1 to 35 days (Basic tier: up to 7). A restore always creates a new database next to the original, so you can
-compare before you switch. **Long-term retention** keeps weekly, monthly or yearly full backups for up to 10 years.
-The first full backup starts right after a database is created and usually finishes within 30 minutes. Lunch 17 covers
-backup strategy in general; Lunch 28 goes deeper into Azure SQL backups and disaster recovery.
+Pak Budi's USB drive can finally retire. Azure SQL Database backs up every database automatically: a full backup every
+week, a differential backup every 12 or 24 hours, and a transaction log backup about every 10 minutes. Together they
+allow **point-in-time restore** (PITR) to any moment inside the retention window — 7 days by default, adjustable from 1
+to 35 days (Basic tier: up to 7). A restore never overwrites anything: it always creates a new database next to the
+original, so you can compare the two, copy the missing rows back, or switch over by renaming. You start it in the
+portal, with the CLI or with PowerShell, not with T-SQL. A large, busy database can take hours, and the copy is billed
+like any other database, so delete it when you are done. **Long-term retention** keeps weekly, monthly or yearly full
+backups for up to 10 years. The first full backup starts right after a database is created and usually finishes within
+30 minutes. Lunch 17 covers backup strategy in general; Lunch 28 goes deeper into Azure SQL backups and disaster
+recovery.
+
+Where the copies live matters too. By default, Azure also copies the backups to the region's *paired region*. Indonesia
+Central has no paired region, so Nusantara Retail chooses **zone-redundant** backup storage: three copies in three
+availability zones, all in the same region.
 
 To talk to the database, you need a client tool:
 
@@ -279,16 +290,17 @@ Walk the orders through the decision flow. The data is relational, Dewi's code a
 operating system, and the app uses no instance features. The answer is **Azure SQL Database**, a single database in the
 **General Purpose** tier:
 
-- **Development and testing** use the free offer, which pauses itself when nobody is working.
+- **Development and testing** use the free tier, which pauses itself when nobody is working.
 - **Production** starts on General Purpose serverless while traffic is modest, then moves to provisioned vCores once
-  the load is steady enough to justify paying for a fixed size. The data stays in **Indonesia Central** for
+  the load is steady enough to justify paying for a fixed size. When the shop outgrows that, Hyperscale is the next
+  step. The data stays in **Indonesia Central** for
   residency; the labs use Southeast Asia for broad service availability.
 - **Access** runs through Microsoft Entra-only authentication. The Entra admin is a group, not a person. Dewi's team
   gets contained database users with only the roles it needs, and the storefront app will use a managed identity
   (Lunch 15), so no password appears in any configuration file.
 - **The firewall** allows only known addresses. Rizky's "open it to the internet" idea is politely declined; a private
   endpoint will replace public access later.
-- **Backups** are automatic, with point-in-time restore replacing the USB drive.
+- **Backups** are automatic and zone-redundant, with point-in-time restore replacing the USB drive.
 
 And the finance team's question? The logical server itself is free. A serverless database costs compute per second
 while it works plus storage per GB, and nothing for compute while it is paused. The test database costs nothing while
@@ -337,7 +349,7 @@ What to watch for:
    the bill lowest without changing the engine?
    <details><summary>Show answer</summary>
 
-   **General Purpose serverless with auto-pause** (or the free offer, which is serverless too). Compute is billed per
+   **General Purpose serverless with auto-pause** (or the free tier, which is serverless too). Compute is billed per
    second while it runs, and only storage is billed while the database is paused.
 
    </details>
@@ -371,7 +383,7 @@ What to watch for:
 
 - Choose a database in three steps: the data model (relational or NoSQL), then the engine (SQL Server, PostgreSQL or MySQL), then how much control you need (SQL Database → Managed Instance → VM).
 - A logical server is a connection and management boundary — DNS name, firewall rules, Entra admin — not a virtual machine; you pay per database or elastic pool.
-- The vCore model (General Purpose, Business Critical, Hyperscale) is the flexible default; serverless with auto-pause and the free offer make small and development databases close to free.
+- The vCore model (General Purpose, Business Critical, Hyperscale) is the flexible default; serverless with auto-pause and the free tier make small and development databases close to free.
 - Every connection passes the gateway and the server firewall before authentication: allow specific IP addresses only, and use Microsoft Entra-only authentication so no shared passwords exist.
 - Backups, point-in-time restore, high availability and encryption are built in; query with the portal Query editor, VS Code with the MSSQL extension, or sqlcmd.
 
@@ -398,7 +410,7 @@ purpose to see — and fix — the error your users would get.
 ## 📚 Go further
 
 - [Microsoft Learn: What is Azure SQL?](https://learn.microsoft.com/azure/azure-sql/azure-sql-iaas-vs-paas-what-is-overview) — the three deployment options compared side by side, with links into each.
-- [Microsoft Learn: Deploy Azure SQL Database for free](https://learn.microsoft.com/azure/azure-sql/database/free-offer) — the current free-offer terms and limits; check them before you rely on the numbers above.
+- [Microsoft Learn: The Azure SQL Database free tier](https://learn.microsoft.com/azure/azure-sql/database/free-tier) — the current terms and limits; check them before you rely on the numbers above.
 - [Microsoft Learn: Serverless compute tier for Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/serverless-tier-overview) — how auto-scaling, auto-pause and billing work in detail.
 - [Microsoft Learn training: Explore relational database services in Azure](https://learn.microsoft.com/training/modules/explore-provision-deploy-relational-database-offerings-azure/) — a short beginner module that reinforces today's choice matrix.
 
@@ -406,4 +418,4 @@ purpose to see — and fix — the error your users would get.
 
 ⬅️ [Lunch 10 · Web Apps with Azure App Service](../10-app-service/README.md) · 🏠 [Course home](../../README.md) · [Lunch 12 · NoSQL with Azure Cosmos DB](../12-cosmos-db/README.md) ➡️
 
-<sub>Last validated: October 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
