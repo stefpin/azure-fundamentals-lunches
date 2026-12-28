@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 11 di YouTube (19 menit)](https://youtu.be/kgi7_y4sMgc) · juga dalam [bahasa Inggris](https://youtu.be/eYRTBmj6_bg)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 3:** Layanan platform dan data
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 02, 05
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -23,7 +25,7 @@ Setelah makan siang ini, Anda akan mampu:
 
 - **Memilih** layanan database untuk sebuah beban kerja dengan membandingkan Azure SQL Database, Azure SQL Managed Instance, SQL Server on Azure VMs, Azure Database for PostgreSQL dan MySQL, serta Azure Cosmos DB.
 - **Menjelaskan** apa itu logical server di Azure SQL dan bagaimana database serta elastic pool berhubungan dengannya.
-- **Membandingkan** model pembelian DTU dan vCore, service tier pada model vCore, komputasi serverless, dan free offer (penawaran gratis).
+- **Membandingkan** model pembelian DTU dan vCore, service tier pada model vCore, komputasi serverless, dan free tier (tingkat gratis).
 - **Menguraikan** bagaimana sebuah koneksi sampai ke database — melalui gateway, firewall, dan autentikasi Microsoft Entra — serta mengapa autentikasi khusus Entra (Entra-only) adalah pilihan bawaan yang lebih aman.
 
 ## 🏪 Sementara itu di Nusantara Retail
@@ -95,7 +97,9 @@ SQL Database memperkenalkan satu konsep yang sering membingungkan pemula: **logi
 
 Logical server tidak punya harga sendiri; Anda membayar per database atau per elastic pool. Database pada server yang sama boleh memakai tier dan ukuran yang berbeda-beda. Sebuah server berada di satu region (*wilayah*), begitu pula database-database di dalamnya. Anggap saja logical server seperti alamat dan pos satpam sebuah kompleks ruko: alamat dan aturan masuknya berlaku untuk semua toko di dalamnya, tetapi yang Anda bayar adalah sewa setiap tokonya, bukan alamatnya.
 
-Mengapa ada yang memilih pool? Bayangkan empat puluh database kecil milik empat puluh toko. Setiap toko ramai pada jam bukanya sendiri dan sepi di sisa hari. Jika diukur satu per satu, setiap database butuh kapasitas yang cukup untuk jam puncaknya sendiri, dan sebagian besar kapasitas itu menganggur. Di dalam pool, mereka berbagi kapasitas yang diukur untuk puncak *gabungan* — jauh lebih kecil daripada jumlah empat puluh puncak masing-masing. Mirip food court yang memakai satu genset bersama: warung kopi ramai pagi, warung bakso ramai malam, jadi satu genset cukup untuk semuanya. Pool tidak lagi menguntungkan jika semua database mencapai puncaknya pada saat yang sama — seperti genset bersama yang kewalahan ketika semua warung ramai serentak.
+Mengapa ada yang memilih pool? Bayangkan empat puluh database kecil milik empat puluh toko. Setiap toko ramai pada jam bukanya sendiri dan sepi di sisa hari. Jika diukur satu per satu, setiap database butuh kapasitas yang cukup untuk jam puncaknya sendiri, dan sebagian besar kapasitas itu menganggur. Di dalam pool, mereka berbagi kapasitas yang diukur untuk puncak *gabungan* — jauh lebih kecil daripada jumlah empat puluh puncak masing-masing. Mirip food court yang memakai satu genset bersama: warung kopi ramai pagi, warung bakso ramai malam, jadi satu genset cukup untuk semuanya.
+
+Rumus praktis dari Microsoft untuk ukuran pool mengambil yang terbesar dari dua angka: semua database dikali pemakaian *rata-rata*-nya, dan database yang ramai bersamaan dikali pemakaian *puncak*-nya. Misalkan setiap toko rata-rata memakai 0,1 vCore dan puncaknya 2 vCore, dan paling banyak lima toko ramai pada saat yang sama. Empat puluh database terpisah butuh 40 × 2 = 80 vCore. Pool butuh yang terbesar dari 40 × 0,1 = 4 dan 5 × 2 = 10, jadi 10 vCore sudah cukup, dan harga satu vCore di pool sama dengan di single database. Pool tidak lagi menguntungkan jika semua database mencapai puncaknya pada saat yang sama: di malam promo ketika semua toko ramai serentak, hitungannya kembali ke 80 — seperti genset bersama yang kewalahan.
 
 ```mermaid
 flowchart TB
@@ -121,7 +125,7 @@ Azure SQL Database menawarkan dua **model pembelian** (purchasing model). Keduan
 |---|---|---|
 | Yang Anda beli | **DTU** (Database Transaction Unit): paket campuran CPU, memori, dan I/O (baca-tulis disk) dengan porsi tetap | sejumlah **vCore** (inti prosesor virtual) pada generasi perangkat keras pilihan, dengan penyimpanan yang diatur terpisah |
 | Service tier | Basic, Standard, Premium | General Purpose, Business Critical, Hyperscale |
-| Kelebihan | sederhana, harga mudah diprediksi untuk database kecil yang bebannya stabil | fleksibel; ada komputasi serverless; Azure Hybrid Benefit (potongan harga dengan lisensi SQL Server yang sudah Anda miliki) dan reservasi (diskon untuk komitmen pemakaian jangka panjang) untuk komputasi provisioned |
+| Kelebihan | sederhana, harga mudah diprediksi untuk database kecil yang bebannya stabil | fleksibel; ada komputasi serverless; reservasi (diskon untuk komitmen pemakaian jangka panjang) untuk komputasi provisioned; Azure Hybrid Benefit (potongan harga dengan lisensi SQL Server yang sudah Anda miliki; tidak berlaku di Hyperscale, yang memang tanpa biaya lisensi SQL Server) |
 | Penggunaan umum | aplikasi kecil milik satu departemen, prototipe cepat | sebagian besar beban kerja produksi baru |
 
 Ibaratnya memesan makan siang: DTU seperti paket nasi ayam yang isinya sudah ditentukan dalam satu harga, sedangkan vCore seperti prasmanan — Anda memilih sendiri porsi prosesornya, lalu penyimpanan dihitung terpisah.
@@ -132,18 +136,18 @@ Di dalam model vCore, **service tier** (tingkat layanan) menentukan arsitektur d
 
 | Tier | Cara kerjanya, dalam satu kalimat | Cocok untuk |
 |---|---|---|
-| **General Purpose** | node komputasi tanpa status (stateless) di depan penyimpanan jarak jauh yang sangat tahan lama | sebagian besar aplikasi bisnis, pengembangan dan pengujian (dev/test); serverless dan free offer tersedia di tier ini |
+| **General Purpose** | node komputasi tanpa status (stateless) di depan penyimpanan jarak jauh yang sangat tahan lama | aplikasi yang lebih kecil dan tidak terlalu berat, pengembangan dan pengujian (dev/test); free tier ada di sini |
 | **Business Critical** | beberapa replika yang terus disinkronkan di atas penyimpanan SSD lokal yang cepat | aplikasi transaksional berlatensi rendah yang butuh failover (peralihan ke replika lain) tercepat; termasuk replika yang bisa dibaca untuk laporan |
-| **Hyperscale** | komputasi dipisahkan dari lapisan terdistribusi berisi page server dan layanan log | database besar atau yang tumbuh cepat, hingga 128 TB, dengan scaling dan pemulihan yang cepat |
+| **Hyperscale** | komputasi dipisahkan dari lapisan terdistribusi berisi page server dan layanan log | sebagian besar beban kerja bisnis: tier yang disarankan Microsoft, hingga 128 TB, dengan scaling dan pemulihan yang cepat |
 
 Berikutnya adalah **compute tier** (tingkat komputasi). Komputasi **provisioned** memesan sejumlah vCore yang tetap dan ditagih per jam, dipakai ataupun tidak. Komputasi **serverless**, yang tersedia di General Purpose dan Hyperscale, menyesuaikan diri secara otomatis di antara jumlah vCore minimum dan maksimum, dan ditagih per detik sesuai pemakaian database yang sebenarnya — contoh nyata *model berbasis penggunaan*.
 
-General Purpose serverless juga bisa melakukan **auto-pause** (jeda otomatis): setelah beberapa waktu tanpa koneksi (disebut auto-pause delay; bawaannya 60 menit dan minimal 15 menit), database berhenti sementara, dan Anda hanya membayar penyimpanannya. Koneksi berikutnya akan membangunkannya kembali. Proses bangun (resume) biasanya kurang dari satu menit, dan selama itu percobaan koneksi pertama gagal dengan error **40613** ("database not currently available"), sehingga aplikasi perlu logika coba-ulang (retry). Ibaratnya lampu toilet mal yang memakai sensor gerak: padam sendiri saat ruangan kosong dan menyala lagi saat ada yang masuk — bedanya, "tamu" pertama yang datang ke database harus mengetuk dua kali: ketukan pertama ditolak, ketukan berikutnya baru dibukakan. Auto-pause untuk Hyperscale serverless masih berstatus preview saat tulisan ini dibuat.
+General Purpose serverless juga bisa melakukan **auto-pause** (jeda otomatis): setelah beberapa waktu tanpa koneksi (disebut auto-pause delay; bawaannya 60 menit, minimal 15 menit, dan selalu 15 menit di free tier), database berhenti sementara, dan Anda hanya membayar penyimpanannya. Koneksi berikutnya akan membangunkannya kembali. Proses bangun (resume) umumnya butuh sekitar satu menit, dan selama itu percobaan koneksi pertama gagal dengan error **40613** ("database not currently available"), sehingga aplikasi perlu logika coba-ulang (retry). Ibaratnya lampu toilet mal yang memakai sensor gerak: padam sendiri saat ruangan kosong dan menyala lagi saat ada yang masuk — bedanya, "tamu" pertama yang datang ke database harus mengetuk dua kali: ketukan pertama ditolak, ketukan berikutnya baru dibukakan. Auto-pause untuk Hyperscale serverless masih berstatus preview saat tulisan ini dibuat.
 
-Terakhir, **free offer** (penawaran gratis). Saat tulisan ini dibuat (Oktober 2026), setiap subscription (*langganan*) dapat membuat hingga sepuluh database General Purpose serverless gratis. Masing-masing mendapat jatah 100.000 vCore-detik komputasi (satu vCore-detik berarti satu vCore yang bekerja selama satu detik), 32 GB data, dan 32 GB penyimpanan backup setiap bulan, yang diperbarui selama subscription itu ada. Itu setara kira-kira 28 jam kerja satu vCore yang sibuk per bulan — lebih dari cukup untuk pengembangan dan lab. Jika jatahnya habis, Anda yang menentukan: database berhenti sementara sampai bulan berikutnya (pilihan bawaan), atau tetap berjalan dan kelebihan pemakaiannya ditagih. Database gratis punya batasan: maksimal 4 vCore, point-in-time restore hanya 7 hari, backup hanya locally redundant (semua salinannya berada di satu pusat data), serta tidak mendukung elastic pool maupun failover group. Periksa ketentuan terbarunya sebelum Anda mengandalkannya.
+Terakhir, **free tier** (tingkat gratis), yang di panduan lama disebut free offer. Saat tulisan ini dibuat (Desember 2026), setiap subscription (*langganan*) dapat membuat hingga sepuluh database General Purpose serverless gratis. Masing-masing mendapat jatah 100.000 vCore-detik komputasi (satu vCore-detik berarti satu vCore yang bekerja selama satu detik), 32 GB data, dan 32 GB penyimpanan backup setiap bulan, yang diperbarui selama subscription itu ada. Itu setara kira-kira 28 jam kerja satu vCore yang sibuk per bulan — lebih dari cukup untuk pengembangan dan lab. Jika jatahnya habis, Anda yang menentukan: database berhenti sementara sampai bulan berikutnya (pilihan bawaan), atau tetap berjalan dan kelebihan pemakaiannya ditagih. Pilihan kedua itu pintu satu arah: Anda tidak bisa mengembalikan database itu ke mode jeda. Database gratis punya batasan: maksimal 4 vCore, auto-pause delay yang tetap 15 menit, point-in-time restore hanya 7 hari, backup hanya locally redundant (semua salinannya berada di satu pusat data), tanpa SLA (jaminan tingkat layanan), serta tidak mendukung elastic pool maupun failover group. Periksa ketentuan terbarunya sebelum Anda mengandalkannya.
 
 > [!TIP]
-> Auto-pause hanya bekerja jika tidak ada yang terhubung. Jendela query atau object explorer yang dibiarkan terbuka di sebuah tool membuat database tetap terjaga — dan terus menghabiskan biaya komputasi atau jatah vCore-detik gratis. Tutup tool Anda setelah selesai, dan jika memakai free offer, pasang metric alert (*pemberitahuan*) untuk sisa jatah gratisnya.
+> Auto-pause hanya bekerja jika tidak ada yang terhubung. Jendela query atau object explorer yang dibiarkan terbuka di sebuah tool membuat database tetap terjaga — dan terus menghabiskan biaya komputasi atau jatah vCore-detik gratis. Tutup tool Anda setelah selesai, dan jika memakai free tier, pasang metric alert (*pemberitahuan*) untuk sisa jatah gratisnya.
 
 ### 4. Cara masuk: gateway, firewall, dan autentikasi Microsoft Entra
 
@@ -183,7 +187,9 @@ Setiap server dapat memiliki satu **Microsoft Entra admin**: seorang pengguna at
 
 ### 5. Backup bawaan dan tool yang akan Anda pakai
 
-Flashdisk USB yang membuat Ibu Sari berhenti tersenyum itu akhirnya bisa pensiun. Azure SQL Database mem-backup setiap database secara otomatis: full backup (salinan lengkap) setiap minggu, differential backup (perubahan sejak full backup terakhir) setiap 12 atau 24 jam, dan backup transaction log (catatan setiap perubahan) kira-kira setiap 10 menit. Bersama-sama, ketiganya memungkinkan **point-in-time restore** (PITR) — pemulihan ke momen mana pun di dalam jendela retensi: 7 hari secara bawaan, bisa diatur dari 1 sampai 35 hari (tier Basic: maksimal 7 hari). Mirip memutar mundur rekaman CCTV ke menit tepat sebelum kejadian. Pemulihan selalu membuat database baru di samping database aslinya, sehingga Anda bisa membandingkan keduanya sebelum beralih. **Long-term retention** (retensi jangka panjang) menyimpan full backup mingguan, bulanan, atau tahunan hingga 10 tahun. Full backup pertama dimulai tepat setelah database dibuat dan biasanya selesai dalam 30 menit. Makan Siang 17 membahas strategi backup secara umum; Makan Siang 28 membahas backup Azure SQL dan pemulihan bencana (disaster recovery) lebih dalam.
+Flashdisk USB yang membuat Ibu Sari berhenti tersenyum itu akhirnya bisa pensiun. Azure SQL Database mem-backup setiap database secara otomatis: full backup (salinan lengkap) setiap minggu, differential backup (perubahan sejak full backup terakhir) setiap 12 atau 24 jam, dan backup transaction log (catatan setiap perubahan) kira-kira setiap 10 menit. Bersama-sama, ketiganya memungkinkan **point-in-time restore** (PITR) — pemulihan ke momen mana pun di dalam jendela retensi: 7 hari secara bawaan, bisa diatur dari 1 sampai 35 hari (tier Basic: maksimal 7 hari). Mirip memutar mundur rekaman CCTV ke menit tepat sebelum kejadian. Pemulihan tidak pernah menimpa apa pun: ia selalu membuat database baru di samping database aslinya, sehingga Anda bisa membandingkan keduanya, menyalin kembali baris yang hilang, atau beralih dengan mengganti namanya. Anda memulainya di portal, dengan CLI, atau dengan PowerShell, bukan dengan T-SQL. Database besar yang sibuk bisa butuh berjam-jam, dan salinannya ditagih seperti database lain, jadi hapus kalau sudah selesai. **Long-term retention** (retensi jangka panjang) menyimpan full backup mingguan, bulanan, atau tahunan hingga 10 tahun. Full backup pertama dimulai tepat setelah database dibuat dan biasanya selesai dalam 30 menit. Makan Siang 17 membahas strategi backup secara umum; Makan Siang 28 membahas backup Azure SQL dan pemulihan bencana (disaster recovery) lebih dalam.
+
+Tempat salinannya disimpan juga penting. Secara bawaan, Azure ikut menyalin backup ke *paired region* (region pasangan). Indonesia Central tidak punya region pasangan, jadi Nusantara Retail memilih penyimpanan backup **zone-redundant**: tiga salinan di tiga availability zone, semuanya di region yang sama.
 
 Untuk berbicara dengan database, Anda memerlukan sebuah tool client:
 
@@ -204,11 +210,11 @@ Apa pun tool-nya, pos-pos pemeriksaan dari bagian 4 tetap berlaku: alamat IP cli
 
 Mari kita bawa data pesanan menyusuri alur keputusan tadi. Datanya relasional, kode Dewi sudah berbicara T-SQL, tidak ada yang membutuhkan akses ke sistem operasi, dan aplikasinya tidak memakai fitur instance. Jawabannya: **Azure SQL Database**, berupa single database di tier **General Purpose**:
 
-- **Pengembangan dan pengujian** memakai free offer, yang menjeda dirinya sendiri saat tidak ada yang bekerja.
-- **Produksi** dimulai dengan General Purpose serverless selama trafiknya masih sedang-sedang saja, lalu pindah ke vCore provisioned begitu bebannya cukup stabil sehingga layak membayar ukuran tetap. Data tetap berada di **Indonesia Central** demi residensi data (data disimpan di dalam negeri); lab memakai Southeast Asia karena ketersediaan layanannya lebih luas.
+- **Pengembangan dan pengujian** memakai free tier, yang menjeda dirinya sendiri saat tidak ada yang bekerja.
+- **Produksi** dimulai dengan General Purpose serverless selama trafiknya masih sedang-sedang saja, lalu pindah ke vCore provisioned begitu bebannya cukup stabil sehingga layak membayar ukuran tetap. Kalau toko tumbuh melampaui itu, langkah berikutnya adalah Hyperscale. Data tetap berada di **Indonesia Central** demi residensi data (data disimpan di dalam negeri); lab memakai Southeast Asia karena ketersediaan layanannya lebih luas.
 - **Akses** berjalan melalui Microsoft Entra-only authentication. Entra admin-nya adalah sebuah grup, bukan perorangan. Tim Dewi mendapat contained database user dengan role secukupnya saja, dan aplikasi toko online nantinya memakai managed identity (Makan Siang 15), sehingga tidak ada kata sandi di file konfigurasi mana pun.
 - **Firewall** hanya mengizinkan alamat yang dikenal. Ide Rizky untuk "membukanya ke internet" ditolak dengan sopan; nantinya sebuah private endpoint akan menggantikan akses publik.
-- **Backup** berjalan otomatis, dan point-in-time restore menggantikan flashdisk USB.
+- **Backup** berjalan otomatis dan zone-redundant, dan point-in-time restore menggantikan flashdisk USB.
 
 Lalu bagaimana dengan pertanyaan tim keuangan? Logical server-nya sendiri gratis. Database serverless dikenai biaya komputasi per detik selama bekerja ditambah biaya penyimpanan per GB, dan tidak ada biaya komputasi selama dijeda. Database uji tidak dikenai biaya selama pemakaiannya masih di dalam jatah gratis. Gunakan pricing calculator (*kalkulator harga*) untuk mendapat angka nyata di region Anda, dan pertahankan anggaran (budget) dari Makan Siang 01.
 
@@ -245,7 +251,7 @@ Yang perlu diperhatikan:
 2. Database uji milik Dewi dipakai sekitar satu jam sehari dan menganggur di sisa waktunya. Opsi komputasi mana yang membuat tagihannya paling rendah tanpa mengganti engine?
    <details><summary>Lihat jawaban</summary>
 
-   **General Purpose serverless dengan auto-pause** (atau free offer, yang juga serverless). Komputasi ditagih per detik selama berjalan, dan hanya penyimpanan yang ditagih selama database dijeda.
+   **General Purpose serverless dengan auto-pause** (atau free tier, yang juga serverless). Komputasi ditagih per detik selama berjalan, dan hanya penyimpanan yang ditagih selama database dijeda.
 
    </details>
 3. Tool laporan milik Rizky berjalan di Azure, jadi ia meminta Anda menyalakan sakelar *Allow Azure services and resources to access this server*. Apa masalahnya dengan permintaan itu?
@@ -271,7 +277,7 @@ Yang perlu diperhatikan:
 
 - Pilih database dalam tiga langkah: model datanya (relasional atau NoSQL), lalu engine-nya (SQL Server, PostgreSQL, atau MySQL), kemudian seberapa besar kendali yang Anda butuhkan (SQL Database → Managed Instance → VM).
 - Logical server adalah batas koneksi dan manajemen — nama DNS, aturan firewall, Entra admin — bukan virtual machine; Anda membayar per database atau per elastic pool.
-- Model vCore (General Purpose, Business Critical, Hyperscale) adalah pilihan bawaan yang fleksibel; serverless dengan auto-pause dan free offer membuat database kecil dan database pengembangan nyaris gratis.
+- Model vCore (General Purpose, Business Critical, Hyperscale) adalah pilihan bawaan yang fleksibel; serverless dengan auto-pause dan free tier membuat database kecil dan database pengembangan nyaris gratis.
 - Setiap koneksi melewati gateway dan firewall server sebelum autentikasi: izinkan hanya alamat IP tertentu, dan gunakan Microsoft Entra-only authentication agar tidak ada kata sandi bersama.
 - Backup, point-in-time restore, ketersediaan tinggi, dan enkripsi sudah tersedia bawaan; jalankan query dengan Query editor di portal, VS Code dengan ekstensi MSSQL, atau sqlcmd.
 
@@ -297,7 +303,7 @@ Anda akan membuat logical server yang hanya menerima login Microsoft Entra, deng
 ## 📚 Pelajari lebih lanjut
 
 - [Microsoft Learn: Apa itu Azure SQL?](https://learn.microsoft.com/azure/azure-sql/azure-sql-iaas-vs-paas-what-is-overview) — tiga opsi deployment dibandingkan berdampingan, dengan tautan ke masing-masing.
-- [Microsoft Learn: Deploy Azure SQL Database secara gratis](https://learn.microsoft.com/azure/azure-sql/database/free-offer) — ketentuan dan batasan free offer terbaru; periksa dulu sebelum Anda mengandalkan angka-angka di atas.
+- [Microsoft Learn: Free tier Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/free-tier) — ketentuan dan batasan terbarunya; periksa dulu sebelum Anda mengandalkan angka-angka di atas.
 - [Microsoft Learn: Compute tier serverless untuk Azure SQL Database](https://learn.microsoft.com/azure/azure-sql/database/serverless-tier-overview) — cara kerja auto-scaling, auto-pause, dan penagihannya secara mendetail.
 - [Pelatihan Microsoft Learn: Menjelajahi layanan database relasional di Azure](https://learn.microsoft.com/training/modules/explore-provision-deploy-relational-database-offerings-azure/) — modul singkat untuk pemula yang memperkuat matriks pemilihan hari ini.
 
@@ -305,4 +311,4 @@ Anda akan membuat logical server yang hanya menerima login Microsoft Entra, deng
 
 ⬅️ [Makan Siang 10 · Aplikasi Web dengan Azure App Service](../10-app-service/README.id.md) · 🏠 [Beranda kursus](../../README.id.md) · [Makan Siang 12 · NoSQL dengan Azure Cosmos DB (Dasar)](../12-cosmos-db/README.id.md) ➡️
 
-<sub>Terakhir divalidasi: Oktober 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
