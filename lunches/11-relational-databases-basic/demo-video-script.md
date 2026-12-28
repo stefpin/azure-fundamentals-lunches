@@ -16,7 +16,7 @@
 - A resource group for the recording, created in Cloud Shell:
   `az group create --name rg-lunch11-demo --location southeastasia --tags course=azure-fundamentals-lunches lunch=11`
 - A globally unique server name written down, for example `sql-nusa-demo` plus four random characters.
-- Make sure your subscription still has a free Azure SQL Database slot (*Azure SQL hub* shows the offer), or be ready
+- Make sure your subscription still has a free Azure SQL Database slot (*Azure SQL hub › Start free*), or be ready
   to choose General Purpose **serverless** instead and say so in the narration.
 - A text file with the single-batch script below, ready to paste into the Query editor:
 
@@ -32,7 +32,7 @@
   SELECT * FROM dbo.Orders;
   ```
 
-- Browser tabs open in advance: the Azure portal home page, and the portal page *SQL databases*.
+- Browser tabs open in advance: the Azure portal home page, and the *Azure SQL hub* ([aka.ms/azuresqlhub](https://aka.ms/azuresqlhub)).
 
 ## Chapters (paste into the video description)
 
@@ -51,10 +51,10 @@
 | Time | On screen | Narration |
 |---|---|---|
 | 00:00 | Title card: "Lunch 11 · Azure SQL Database in five minutes" | "Nusantara Retail's orders still live on a server next to the pantry, protected by one shared password. In the next five minutes we create their new home in Azure SQL Database — with no shared password at all." |
-| 00:25 | Portal › *SQL databases* › **+ Create** › Basics tab | "A database always lives on a logical server. I pick the resource group, name the database `sqldb-orders`, and select **Create new** for the server." |
+| 00:25 | Portal › *Azure SQL hub* › *Create a database* › **Start free** › Basics tab | "A database always lives on a logical server. I pick the resource group, name the database `sqldb-orders`, and select **Create new** for the server." |
 | 00:45 | *Create SQL Database Server* pane: server name, location **Southeast Asia** | "The server name becomes a DNS name under `database.windows.net`, so it must be unique worldwide. It is not a virtual machine — it is where firewall rules and the admin live." |
 | 01:05 | **Authentication method: Use Microsoft Entra-only authentication** › **Set admin** › choose own account (blurred) | "Here is the important choice. Entra-only authentication switches SQL logins off for the whole server. I set myself as the Microsoft Entra admin — in production this would be a group, not a person." |
-| 01:40 | Back on Basics: the free-offer banner and the cost summary | "Because this subscription still has a free database left, the portal applies the free offer: a General Purpose serverless database with a monthly allowance. The cost card shows zero." |
+| 01:40 | Back on Basics: the cost summary | "I came in through Start free in the Azure SQL hub, so this is the free tier: a General Purpose serverless database with a monthly allowance. The cost card shows zero." |
 | 02:00 | *Compute + storage* summary, then the **Behavior when free limit reached** setting | "The database scales between a minimum and maximum number of vCores and pauses when idle. When the free allowance runs out, I want it to pause until next month — not to bill me." |
 | 02:25 | **Review + create** › **Create**; the deployment page | "Deployment takes a minute or two." *(Cut the waiting in editing.)* |
 | 02:40 | The server › *Security › Networking* | "A new server lets nobody in. Under Networking I add one firewall rule for my current client address — this button adds my browser's public IP." |
@@ -63,8 +63,8 @@
 | 03:55 | Paste and run the prepared script; results grid with three orders | "I create the Orders table, insert three orders from Jakarta, Surabaya and Medan, and read them back. Same T-SQL as SQL Server, no server to patch." |
 | 04:25 | Run `SELECT SUSER_SNAME();` | "And who am I inside the database? My Entra identity — that is what audit logs will show, instead of a shared login." |
 | 04:45 | Database *Overview*: status, pricing tier, **Free monthly vCore amount** | "On the Overview page you can see the serverless tier and how many free vCore-seconds remain this month. Close the Query editor when you finish; open connections keep the database awake." |
-| 05:10 | Database *Settings › Compute + storage*: auto-pause delay | "The auto-pause delay is here: after this many idle minutes the database pauses and compute billing stops." |
-| 05:25 | Recap slide: choose · connect · pay | "Three things to remember: Azure SQL Database for relational data that speaks T-SQL; a firewall that allows only known addresses plus Entra-only sign-in; and serverless or the free offer for small databases. Lab 11 builds all of this from Cloud Shell." |
+| 05:10 | Database *Settings › Compute + storage*: auto-pause delay | "Auto-pause: a free database always pauses after 15 idle minutes, and compute billing stops. On a paid serverless database you choose the delay here, from 15 minutes up." |
+| 05:25 | Recap slide: choose · connect · pay | "Three things to remember: Azure SQL Database for relational data that speaks T-SQL; a firewall that allows only known addresses plus Entra-only sign-in; and serverless or the free tier for small databases. Lab 11 builds all of this from Cloud Shell." |
 
 ## After recording
 
