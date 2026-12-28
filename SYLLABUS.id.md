@@ -217,14 +217,14 @@ setelah lab selesai.
 - **Bacaan:** data relasional vs non-relasional; memilih database di Azure (keluarga Azure SQL, Azure Database for
   PostgreSQL/MySQL flexible server, Azure Cosmos DB); opsi deployment Azure SQL (SQL Database single dan elastic pool,
   SQL Managed Instance, SQL Server di Azure VM); logical server; model pembelian (DTU vs vCore), service tier (General
-  Purpose, Business Critical, Hyperscale), auto-pause pada serverless, dan penawaran gratis (free offer); konektivitas
+  Purpose, Business Critical, Hyperscale), auto-pause pada serverless, dan tingkat gratis (free tier); konektivitas
   (firewall rule server, private endpoint menyusul); autentikasi Microsoft Entra (Entra-only); sekilas tentang cadangan
   bawaan dan point-in-time restore; perangkat (Query editor, VS Code, sqlcmd).
 - **Demo (animasi):** pohon keputusan interaktif "database yang mana?"; koneksi yang melewati gateway dan firewall;
   auto-pause dan resume pada serverless.
 - **Ide video:** membuat database dengan autentikasi Entra-only dan menjalankan kueri di portal.
 - **Lab 11 · Database pesanan Nusantara Retail (≈45 menit, 💲):** logical server dengan autentikasi Entra-only; database
-  serverless atau free offer; firewall rule untuk klien Anda; buat dan kueri tabel Orders dengan sqlcmd dan Query
+  serverless atau free tier; firewall rule untuk klien Anda; buat dan kueri tabel Orders dengan sqlcmd dan Query
   editor. *Rusak lalu perbaiki:* koneksi diblokir firewall. Verifikasi: autentikasi Entra-only, database, firewall rule,
   baris data di tabel.
 
