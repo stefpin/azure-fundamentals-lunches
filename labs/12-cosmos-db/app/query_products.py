@@ -51,22 +51,23 @@ def parse_metrics(headers):
 
 
 def point_read(container, item_id, category):
+    receipt = cc.Receipt()
     try:
-        item = container.read_item(item=item_id, partition_key=category)
+        item = container.read_item(item=item_id, partition_key=category, response_hook=receipt)
     except Exception as exc:  # pylint: disable=broad-except
         cc.explain_and_exit(exc)
-    return item, cc.request_charge(container)
+    return item, receipt.charge
 
 
 def run_query(container, sql, pk=None):
     """Return (items, pages, total RU, documents retrieved, documents returned)."""
-    kwargs = {"query": sql, "populate_query_metrics": True}
+    receipt = cc.Receipt()
+    kwargs = {"query": sql, "populate_query_metrics": True, "response_hook": receipt}
     if pk is None:
         kwargs["enable_cross_partition_query"] = True
     else:
         kwargs["partition_key"] = pk
-    items, pages, total = [], 0, 0.0
-    retrieved = returned = None
+    items, pages = [], 0
     try:
         try:
             page_iter = container.query_items(**kwargs).by_page()
@@ -76,15 +77,15 @@ def run_query(container, sql, pk=None):
         for page in page_iter:
             items.extend(page)
             pages += 1
-            headers = cc.last_headers(container)
-            total += cc.request_charge(container)
-            metrics = parse_metrics(headers)
-            if "retrievedDocumentCount" in metrics:
-                retrieved = (retrieved or 0) + int(float(metrics["retrievedDocumentCount"]))
-                returned = (returned or 0) + int(float(metrics.get("outputDocumentCount", 0)))
     except Exception as exc:  # pylint: disable=broad-except
         cc.explain_and_exit(exc)
-    return items, pages, total, retrieved, returned
+    retrieved = returned = None
+    for headers in receipt.headers:
+        metrics = parse_metrics(headers)
+        if "retrievedDocumentCount" in metrics:
+            retrieved = (retrieved or 0) + int(float(metrics["retrievedDocumentCount"]))
+            returned = (returned or 0) + int(float(metrics.get("outputDocumentCount", 0)))
+    return items, pages, receipt.charge, retrieved, returned
 
 
 def physical_partitions(container):
