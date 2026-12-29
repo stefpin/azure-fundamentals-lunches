@@ -29,7 +29,8 @@ if [[ -z "${SUFFIX:-}" ]]; then
   if [[ -s "${_azl_suffix_file}" ]]; then
     SUFFIX="$(cat "${_azl_suffix_file}")"
   else
-    SUFFIX="$(LC_ALL=C tr -dc 'a-z0-9' < /dev/urandom | head -c 5)"
+    # head closes the pipe early; without "|| true", scripts that use pipefail would stop here
+    SUFFIX="$(LC_ALL=C tr -dc 'a-z0-9' < /dev/urandom | head -c 5 || true)"
     echo "${SUFFIX}" > "${_azl_suffix_file}"
   fi
 fi
