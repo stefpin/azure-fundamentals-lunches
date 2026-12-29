@@ -27,7 +27,7 @@ or keep it as a maintenance log.
 | 09 | SNAT error code; portal metric name "Health Probe Status" |
 | 10 | `az webapp up` is retired (error since CLI 2.93): run the three steps of Task 2 once from start to end, and time the slot swap |
 | 11 | Whether Cloud Shell needs `az login --use-device-code` before `azsql` gets a token; sqlcmd flavour in Cloud Shell (`-G` with a token file); `iconv` availability; `useFreeLimit` and `autoPauseDelay` as shown for a free-tier database |
-| 12 | Cloud Shell token for Cosmos DB data-plane RBAC; RU charge of a strong read; query-metrics header in the Python SDK |
+| 12 | Whether Cloud Shell needs `az login --use-device-code` before the scripts get a token for Cosmos DB; RU charge of a strong read; the RU receipt and the query-metrics header through `response_hook` in the Python SDK |
 | 13 | `--registry-identity system` grants AcrPull; `az containerapp ingress update --target-port`; whether `containerapp env create` creates a workspace |
 | 14 | `az logic workflow create --definition` file format; Flex Consumption plan name in output (`Flex`/`FC1`); `__queueServiceUri` setting and queue role |
 | 15 | Run Command output from a private-subnet VM; Key Vault reached through the service endpoint; `az security secure-scores` output; `purgeProtectionEnabled` field |
