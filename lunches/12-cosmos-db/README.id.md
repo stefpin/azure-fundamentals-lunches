@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 12 di YouTube (19 menit)](https://youtu.be/7p4q-n73BKg) · juga dalam [bahasa Inggris](https://youtu.be/vpaky900r8s)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 3:** Layanan platform dan data
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 04, 05, 11
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -56,11 +58,11 @@ Database relasional menyimpan baris-baris data di dalam tabel dengan skema tetap
 Anda memilih sebuah **API** (Application Programming Interface — "bahasa" yang dipakai aplikasi untuk berbicara dengan database) saat membuat account, dan pilihan itu tidak bisa diubah kemudian. API menentukan protokol komunikasi (wire protocol), driver, dan bahasa query yang dipakai aplikasi Anda:
 
 - **API for NoSQL** — API asli (native) Cosmos DB: item JSON (format teks berisi pasangan nama dan nilai), bahasa query yang mirip SQL, dan fitur-fitur baru (seperti vector search) yang selalu hadir paling awal. Inilah pilihan bawaan untuk aplikasi baru.
-- **API for MongoDB** — berbicara dengan protokol MongoDB, sehingga aplikasi dan tool Mongo yang sudah ada bisa pindah dengan sedikit perubahan. Penawaran MongoDB berbasis vCore menjadi produk terpisah pada November 2025: **Azure DocumentDB**.
+- **API for MongoDB** — berbicara dengan protokol MongoDB, sehingga aplikasi dan tool Mongo yang sudah ada bisa pindah dengan sedikit perubahan. Penawaran MongoDB berbasis vCore menjadi produk terpisah pada November 2025, yaitu **Azure DocumentDB**, dan Microsoft kini menyarankan untuk melihat ke sana dulu jika aplikasi Anda memakai MongoDB.
 - **API for Apache Cassandra** dan **API for Apache Gremlin** — untuk aplikasi Cassandra (CQL) dan aplikasi graf yang sudah ada.
 - **API for Table** — API key-value untuk aplikasi yang ditulis untuk Azure Table Storage dan membutuhkan kecepatan atau jangkauan global yang lebih besar.
 
-**Azure Cosmos DB for PostgreSQL** masih muncul di materi-materi lama. Layanan ini sedang menuju pensiun dan deployment baru sudah diblokir; untuk kebutuhan PostgreSQL terdistribusi, Microsoft kini mengarahkan ke elastic cluster di Azure Database for PostgreSQL.
+**Azure Cosmos DB for PostgreSQL** masih muncul di materi-materi lama. Layanan ini pensiun pada 31 Maret 2029 dan deployment baru sudah diblokir; untuk kebutuhan PostgreSQL terdistribusi, Microsoft kini mengarahkan ke elastic cluster di Azure Database for PostgreSQL.
 
 > [!TIP]
 > Mulai dari nol? Pilih **API for NoSQL**. API lainnya ada terutama untuk memindahkan aplikasi yang sudah ada tanpa harus menulis ulang. Seluruh isi makan siang ini dan lab-nya memakai API for NoSQL.
@@ -78,7 +80,7 @@ flowchart TD
   DB1 --> C2["Container: reviews<br/>partition key /productId"]
   DB2 --> C3["Container: carts<br/>partition key /cartId, TTL 7 hari"]
   C1 --> I1["Item: p-coffee-001<br/>kategori coffee, roast medium"]
-  C1 --> I2["Item: p-batik-002<br/>kategori batik, ukuran M L XL"]
+  C1 --> I2["Item: p-batik-001<br/>kategori batik, ukuran M L XL"]
 ```
 
 - **Account** adalah resource tingkat teratas dengan nama yang unik secara global dan endpoint (alamat yang dipanggil aplikasi) miliknya sendiri (`https://<account>.documents.azure.com`). Region, API, consistency level bawaan, dan capacity mode adalah pengaturan di tingkat account.
@@ -96,17 +98,17 @@ Cara Anda membayar RU bergantung pada **capacity mode** (mode kapasitas) yang An
 |---|---|---|---|
 | **Provisioned, manual** | RU/s yang Anda pesan, per jam (minimal 400 RU/s per container) | Trafik yang stabil dan mudah diprediksi | Anda membayar kapasitas yang menganggur; permintaan di atas kapasitas itu dibatasi (throttled) dengan HTTP 429 |
 | **Provisioned, autoscale** | RU/s tertinggi yang terpakai setiap jam, antara 10% dan 100% dari batas maksimum yang Anda tetapkan | Trafik yang naik-turun tajam, seperti promo 12.12 | Batas bawahnya 10% dari maksimum, bahkan saat menganggur |
-| **Serverless** | Hanya RU yang Anda konsumsi, ditambah penyimpanan | Pengembangan, pengujian, trafik rendah atau sesekali melonjak | Hanya satu region; biaya berubah-ubah mengikuti pemakaian, jadi pantau meterannya |
+| **Serverless** | Hanya RU yang Anda konsumsi, ditambah penyimpanan | Pengembangan, pengujian, trafik rendah atau sesekali melonjak | Hanya satu region; biaya berubah-ubah mengikuti pemakaian, jadi pantau meterannya. Anda bisa pindah ke provisioned nanti, tetapi tidak bisa kembali |
 | **Free tier** (diskon untuk provisioned) | Gratis untuk 1.000 RU/s dan 25 GB pertama, selama account itu ada | Belajar dan aplikasi produksi kecil | Satu account free tier per subscription, dipilih saat pembuatan; tidak tersedia untuk serverless |
 
 Ketika sebuah permintaan membutuhkan RU/s lebih banyak daripada yang dimiliki container, Cosmos DB menjawab dengan HTTP 429 "request rate too large", dan SDK (pustaka pemrograman resmi untuk aplikasi Anda) mencoba lagi setelah jeda singkat. Sesekali mendapat 429 itu normal; 429 yang terus-menerus berarti Anda membutuhkan throughput lebih besar atau desain yang lebih baik.
 
 > [!WARNING]
-> Provisioned throughput ditagih **di setiap region** milik account: 1.000 RU/s di tiga region berarti 3.000 RU/s di tagihan. Selain itu, karena free tier hanya satu account per subscription dan hanya bisa dinyalakan saat pembuatan, sangat mudah "menghabiskannya" untuk eksperimen yang terlupakan. Periksa dulu sebelum membuat account: portal akan membuat opsi itu berwarna abu-abu jika sudah terpakai.
+> Provisioned throughput ditagih **di setiap region** milik account: 1.000 RU/s di tiga region berarti 3.000 RU/s di tagihan. Selain itu, karena free tier hanya satu account per subscription dan hanya bisa dinyalakan saat pembuatan, sangat mudah "menghabiskannya" untuk eksperimen yang terlupakan. Periksa dulu sebelum membuat account: portal akan membuat opsi itu berwarna abu-abu jika sudah terpakai. Kalau account lama itu dihapus, jatah free tier-nya bisa dipakai lagi.
 
-### 3. Partisi: satu keputusan yang tidak bisa dibatalkan
+### 3. Partisi: keputusan yang paling sulit dibatalkan
 
-Cosmos DB melakukan scaling dengan membagi sebuah container ke banyak mesin, dan **partition key** (kunci partisi) menentukan cara pembagiannya. Semua item dengan nilai partition key yang sama membentuk satu **logical partition** (partisi logis): misalnya semua produk kopi, jika kuncinya `/category`. Sebuah logical partition dapat menampung hingga 20 GB, dan ia juga menjadi batas transaksi — sebuah stored procedure (prosedur yang disimpan dan dijalankan di dalam database) atau transactional batch hanya bisa mengubah item yang memiliki nilai partition key yang sama.
+Cosmos DB melakukan scaling dengan membagi sebuah container ke banyak mesin, dan **partition key** (kunci partisi) menentukan cara pembagiannya. Semua item dengan nilai partition key yang sama membentuk satu **logical partition** (partisi logis): misalnya semua produk kopi, jika kuncinya `/category`. Sebuah logical partition dapat menampung hingga 20 GB, dan ia juga menjadi batas transaksi — sebuah stored procedure (prosedur yang disimpan dan dijalankan di dalam database) atau transactional batch hanya bisa mengubah item yang memiliki nilai partition key yang sama. (Transaksi lintas partition key dan lintas container masuk public preview pada Juni 2026. Belum ada SLA-nya dan batasannya masih banyak, jadi jangan dulu membangun di atasnya.)
 
 Di balik layar, Cosmos DB menghitung hash (semacam "sidik jari" berupa angka) dari setiap nilai kunci, lalu menempatkan logical partition ke **physical partition** (partisi fisik), yaitu kumpulan replika (replica set) yang benar-benar mengerjakan tugasnya. Anda tidak pernah mengelola physical partition; Cosmos DB memecahnya sendiri seiring bertambahnya data dan throughput. Yang perlu Anda ketahui adalah batas atasnya: satu physical partition melayani hingga 10.000 RU/s dan 50 GB, sehingga satu logical partition tidak akan pernah bisa memakai lebih dari itu. **Hot partition** adalah satu nilai kunci yang menerima trafik jauh lebih banyak daripada yang lain. Ia menabrak batas atas dan dibatasi (throttled), sementara partisi-partisi lain menganggur.
 
@@ -136,7 +138,9 @@ Partition key yang baik memiliki rentang nilai yang lebar, menyebarkan penyimpan
 
 Jika sebuah query menyertakan partition key, Cosmos DB mengirimkannya ke satu physical partition saja. Jika tidak, query itu menjadi **cross-partition query** (query lintas partisi) yang menyebar ke setiap physical partition, menambah kira-kira 2–3 RU per partisi ditambah latensi ekstra. Di container kecil dengan satu physical partition, Anda nyaris tidak merasakannya; dengan lima puluh partisi, setiap pencarian menanggung overhead lima puluh kali lipat.
 
-Partition key sebuah container tidak bisa diubah di tempat: Anda harus membuat container baru dan menyalin datanya ke sana (container copy job bisa membantu). Jika satu tingkat tidak cukup, **hierarchical partition key** (partition key bertingkat) memungkinkan Anda menggabungkan hingga tiga tingkat, misalnya `/customerId` lalu `/orderId`.
+Partition key sebuah container tidak bisa diubah di tempat; datanya harus pindah ke container baru. Sejak Juni 2026, portal bisa mengerjakan perpindahan itu untuk Anda: **Change partition key** menyalin container selagi aplikasi tetap berjalan, lalu menghentikan penulisan sebentar saat beralih. Ibarat pindah gudang: barang diangkut sambil toko tetap buka, lalu pintunya ditutup sebentar saat alamatnya diganti. Tetapi ada harganya. Penyalinan online butuh continuous backup, pembaruan dan penghapusan menghabiskan request unit 50–100% lebih banyak selama penyalinan berjalan, dan belum semua region menyediakannya: Southeast Asia sudah, sedangkan Indonesia Central belum ada di daftar saat tulisan ini dibuat (Desember 2026). Memilih dengan tepat sejak hari pertama tetap menjadi migrasi yang paling murah.
+
+Jika satu tingkat tidak cukup, **hierarchical partition key** (partition key bertingkat) memungkinkan Anda menggabungkan hingga tiga tingkat, misalnya `/customerId` lalu `/orderId`. Dan jika halaman lain butuh kunci yang berbeda, **global secondary index** menyimpan salinan container yang hanya bisa dibaca dengan partition key kedua, dan salinan itu diperbarui otomatis.
 
 ### 4. Mendunia: region dan lima consistency level
 
@@ -147,12 +151,12 @@ Replikasi antar-region berjalan secara asinkron (tanpa saling menunggu), sehingg
 | Level | Janji kepada pembaca | Penggunaan di Nusantara Retail | Harga dari janji itu |
 |---|---|---|---|
 | **Strong** | Selalu membaca penulisan terbaru yang sudah di-commit (dipastikan tersimpan) | Jumlah stok untuk kemeja batik terakhir dalam flash sale | Pembacaan memakan kira-kira dua kali lipat RU; antar-region, setiap penulisan menunggu semua region; tidak boleh digabung dengan multi-region writes |
-| **Bounded staleness** | Tertinggal paling banyak K versi atau T detik | Dasbor promo langsung yang boleh tertinggal hingga satu menit | Pembacaan memakan kira-kira dua kali lipat RU |
+| **Bounded staleness** | Tertinggal paling banyak K versi atau T detik; dengan beberapa region, jendela terkecilnya 100.000 penulisan atau 5 menit | Dasbor promo langsung yang boleh tertinggal hingga lima menit | Pembacaan memakan kira-kira dua kali lipat RU |
 | **Session** (bawaan) | Di dalam satu sesi, Anda selalu membaca penulisan Anda sendiri, sesuai urutannya | Dewi mengubah harga dan langsung melihat perubahannya | Biayanya sama dengan level yang lebih lemah |
-| **Consistent prefix** | Tidak pernah melihat penulisan dalam urutan yang salah, tetapi bisa tertinggal | Linimasa status sebuah pesanan | Pembacaan dari satu replika |
+| **Consistent prefix** | Penulisan dalam satu transaksi selalu muncul bersamaan; penulisan satuan bisa tertinggal, sama seperti eventual | Sebuah pesanan beserta rinciannya, disimpan dalam satu transaksi: tidak ada yang melihat pesanan setengah jadi | Pembacaan dari satu replika |
 | **Eventual** | Tanpa jaminan urutan; replika-replika akhirnya akan sama seiring waktu | Penghitung jumlah tayangan produk dan "suka" | Paling murah dan paling cepat |
 
-Bayangkan Dewi mengumumkan harga baru di grup WhatsApp keluarga besar. Dewi langsung melihat pesannya sendiri (itulah *session*), sementara saudara di Medan mungkin baru menerimanya beberapa detik kemudian (*eventual*), dan pesan-pesan selalu tiba berurutan meski kadang terlambat (*consistent prefix*). *Strong* ibarat aturan bahwa pesan baru dianggap terkirim setelah semua anggota grup menerimanya: selalu segar, tetapi pengirimnya harus menunggu.
+Bayangkan Dewi mengumumkan harga baru di grup WhatsApp keluarga besar. Dewi langsung melihat pesannya sendiri (itulah *session*), sementara saudara di Medan mungkin baru menerimanya beberapa detik kemudian (*eventual*). Album foto yang dikirim sekaligus selalu tampil utuh, tidak pernah separuh (*consistent prefix*). *Strong* ibarat aturan bahwa pesan baru dianggap terkirim setelah semua anggota grup menerimanya: selalu segar, tetapi pengirimnya harus menunggu.
 
 ```mermaid
 sequenceDiagram
@@ -169,7 +173,7 @@ sequenceDiagram
 
 Level bawaan diatur di tingkat account, dan Anda bisa mengubahnya kapan saja. Sebuah client kemudian boleh meminta level yang lebih lemah untuk permintaannya sendiri, tetapi tidak pernah level yang lebih kuat. Session menjadi bawaan karena cocok untuk sebagian besar aplikasi: pengguna selalu melihat perubahannya sendiri, sementara pembacaan tetap semurah dan secepat eventual.
 
-Konsistensi juga memengaruhi pemulihan bencana (disaster recovery). Jika sebuah region hilang seluruhnya, penulisan yang belum sempat direplikasi ikut hilang bersamanya. Dokumentasi Microsoft menyebut jendela kehilangan itu di bawah 15 menit untuk session, consistent prefix, dan eventual pada account multi-region, dan nol untuk strong — itulah tepatnya alasan strong consistency membuat setiap penulisan menunggu region lain. Account multi-region juga menaikkan SLA (Service Level Agreement, jaminan ketersediaan tertulis dari Microsoft), hingga 99,999% tergantung konfigurasinya. Makan Siang 17 menyebut jendela ini sebagai **recovery point objective** (RPO) — batas data yang boleh hilang, diukur dalam satuan waktu.
+Konsistensi juga memengaruhi pemulihan bencana (disaster recovery). Jika sebuah region hilang seluruhnya, penulisan yang belum sempat direplikasi ikut hilang bersamanya. Dokumentasi Microsoft menyebut jendela kehilangan itu di bawah 15 menit untuk session, consistent prefix, dan eventual pada account multi-region, dan nol untuk strong. Makan Siang 17 menyebut jendela ini sebagai **recovery point objective** (RPO) — batas data yang boleh hilang, diukur dalam satuan waktu. Angka nol itulah alasan strong consistency membuat setiap penulisan menunggu region lain. Rumus Microsoft untuk penulisan itu, di persentil ke-99, adalah dua kali waktu bolak-balik antara dua region terjauh, ditambah 10 ms. Bolak-balik Jakarta–Singapura butuh sekitar 17 ms, jadi kira-kira 2 × 17 + 10 = 44 ms. Account multi-region juga menaikkan SLA (Service Level Agreement, jaminan ketersediaan tertulis dari Microsoft), hingga 99,999% tergantung konfigurasinya.
 
 > [!NOTE]
 > **Renungkan sejenak:** Saat flash sale 12.12, harga sebuah kemeja batik turun tepat pukul 00.00. Pembeli di Singapura dilayani dari replika Southeast Asia. Apakah harga lama selama beberapa detik masih bisa diterima, atau setiap pembeli harus langsung melihat harga baru? Level mana yang akan Anda pilih — dan berapa harganya?
@@ -180,7 +184,7 @@ Tiga fitur lagi membuat Cosmos DB menyenangkan untuk digunakan:
 
 - **Pengindeksan otomatis.** Secara bawaan, setiap property dari setiap item diindeks, sehingga field baru seperti `roastLevel` langsung bisa di-query begitu muncul — tanpa perlu merancang indeks. Untuk menghemat RU pada container yang banyak ditulis, Anda bisa mengecualikan path (jalur property) yang tidak pernah Anda pakai sebagai filter.
 - **Change feed.** Setiap container menyimpan catatan berurutan dari setiap penambahan dan pembaruan item (berurutan per partition key). Sebuah Azure Function (Makan Siang 14) bisa bereaksi terhadapnya: memperbarui indeks pencarian, atau memberi tahu pembeli yang menunggu bahwa batik yang tadinya habis sudah tersedia lagi. Secara bawaan, penghapusan tidak muncul di sana; mode yang ikut mencatat penghapusan membutuhkan continuous backup.
-- **Backup bawaan.** Setiap account di-backup secara otomatis. Mode periodik bawaan membuat full backup setiap empat jam dan menyimpan dua yang terbaru; mode continuous menambahkan point-in-time restore untuk 7 atau 30 hari terakhir. Makan Siang 17 merangkai semua ini ke dalam rencana pemulihan bencana.
+- **Backup bawaan.** Setiap account di-backup secara otomatis. Mode periodik bawaan membuat full backup setiap empat jam dan menyimpan dua yang terbaru; mode continuous menambahkan point-in-time restore untuk 7, 30, atau 35 hari terakhir. Backup continuous bisa Anda pulihkan sendiri; untuk yang periodik, Anda perlu membuka support request (permintaan bantuan ke Microsoft). Secara bawaan, backup periodik juga disalin ke *paired region* (region pasangan). Indonesia Central tidak punya region pasangan, jadi pilih penyimpanan backup zone-redundant jika tersedia. Makan Siang 17 merangkai semua ini ke dalam rencana pemulihan bencana.
 
 Jadi, database mana yang sebaiknya dipakai Nusantara Retail? Keduanya — masing-masing untuk hal yang paling dikuasainya:
 
@@ -194,6 +198,8 @@ Jadi, database mana yang sebaiknya dipakai Nusantara Retail? Keduanya — masing
 Desain yang akan Anda bangun di lab: sebuah account Cosmos DB for NoSQL dengan database `catalog` dan container `products` yang dipartisi berdasarkan `/category`. Toko online Dewi membaca halaman kategori dengan satu single-partition query (query satu partisi) dan halaman produk dengan satu point read. Lingkungan pengembangan memakai **serverless**, karena biayanya nyaris nol saat menganggur; lingkungan produksi akan pindah ke **autoscale** sebelum promo, dengan batas atas yang ditentukan dari RU hasil pengukuran. Aplikasi melakukan autentikasi dengan Microsoft Entra ID (*ID Microsoft Entra*) dan sebuah data-plane role Cosmos DB — role untuk mengakses data, bukan untuk mengelola resource (Makan Siang 05 dan Makan Siang 15) — bukan dengan account key.
 
 Lingkungan produksi akan berada di **Indonesia Central** demi residensi data. Nama dan harga produk bukan data pribadi, sehingga sebuah region baca di Southeast Asia boleh melayani pembeli di luar negeri — tetapi keranjang belanja yang menyimpan ID pelanggan perlu dicek dulu aturan residensinya.
+
+Region baca itu juga menjawab pertanyaan Ibu Sari soal Medan dan Makassar, setidaknya sebagian. Azure punya satu region di Indonesia, jadi pembeli di kedua kota itu mengakses database di Jakarta, sekitar 1.400 km jauhnya dalam garis lurus. Singapura hanya sekitar 620 km dari Medan, jadi region baca yang sama bisa ikut mempercepat halaman katalog di sana. Makassar tetap ke Jakarta, karena Singapura lebih jauh (sekitar 1.880 km). Kabel tidak mengikuti garis lurus, jadi ukur dulu dari kedua kota sebelum Anda membayar region kedua.
 
 Sebelum mulai membangun, belajarlah dari kesalahan yang paling sering dibuat tim pada aplikasi Cosmos DB pertama mereka:
 
@@ -229,7 +235,7 @@ Yang perlu diperhatikan:
 2. Sebuah container `orders` dipartisi berdasarkan `/storeId`. Selama promo 12.12, penulisan untuk toko online gagal dengan HTTP 429, padahal total RU/s container masih jauh dari habis. Apa yang terjadi, dan apa yang akan Anda ubah?
    <details><summary>Lihat jawaban</summary>
 
-   **Hot partition.** Satu nilai kunci (toko online) menerima sebagian besar penulisan dan menabrak batas atas per partisi, sementara partisi lain menganggur. Buat ulang container dengan kunci berkardinalitas tinggi seperti `/customerId` (atau hierarchical key) lalu salin datanya, karena partition key tidak bisa diubah di tempat.
+   **Hot partition.** Satu nilai kunci (toko online) menerima sebagian besar penulisan dan menabrak batas atas per partisi, sementara partisi lain menganggur. Buat ulang container dengan kunci berkardinalitas tinggi seperti `/customerId` (atau hierarchical key) lalu salin datanya, karena partition key tidak bisa diubah di tempat. Fitur **Change partition key** di portal bisa menjalankan penyalinan itu untuk Anda.
 
    </details>
 3. Subscription lab Anda sudah punya account Cosmos DB free tier dari eksperimen lama. Anda menginginkan account berumur pendek untuk lab 45 menit yang biayanya nyaris nol. Apa yang Anda pilih?
@@ -247,7 +253,7 @@ Yang perlu diperhatikan:
 5. Tim keuangan membutuhkan laporan akhir bulan yang menggabungkan (join) data pembayaran, faktur, dan pengembalian dana, dengan transaksi yang memperbarui ketiganya sekaligus. Cosmos DB atau Azure SQL?
    <details><summary>Lihat jawaban</summary>
 
-   **Azure SQL.** Datanya relasional dan membutuhkan join serta transaksi lintas banyak tabel; di Cosmos DB, transaksi terbatas pada item yang berbagi satu nilai partition key yang sama.
+   **Azure SQL.** Datanya relasional dan membutuhkan join serta transaksi lintas banyak tabel; di Cosmos DB, transaksi terbatas pada item yang berbagi satu nilai partition key yang sama (yang lebih luas baru berupa preview).
 
    </details>
 
@@ -255,7 +261,7 @@ Yang perlu diperhatikan:
 
 - Cosmos DB adalah database NoSQL yang dikelola penuh; pilih **API for NoSQL** untuk aplikasi baru, karena API tidak bisa diubah setelah account dibuat.
 - Semuanya berbiaya **request unit**: point read 1 KB bernilai 1 RU, dan Anda membayarnya melalui kapasitas provisioned, autoscale, atau serverless — ditambah satu account free tier per subscription.
-- **Partition key** adalah pintu satu arah: pilih property dengan banyak nilai, yang menyebarkan trafik secara merata dan muncul di query-query yang paling sering, atau Anda akan menciptakan hot partition.
+- **Partition key** sulit diubah belakangan: pilih property dengan banyak nilai, yang menyebarkan trafik secara merata dan muncul di query-query yang paling sering, atau Anda akan menciptakan hot partition.
 - Lima **consistency level** menukar kesegaran data dengan latensi dan biaya; **session** adalah level bawaan dan jawaban yang tepat untuk sebagian besar aplikasi.
 - Gunakan Cosmos DB untuk data yang fleksibel, cepat, dan terdistribusi global seperti katalog dan keranjang belanja, dan simpan data relasional yang sarat transaksi seperti pesanan dan pembayaran di **Azure SQL**.
 
@@ -290,4 +296,4 @@ Anda akan membangun katalog Nusantara Retail di account Cosmos DB for NoSQL serv
 
 ⬅️ [Makan Siang 11 · Database Relasional (Dasar): Azure SQL](../11-relational-databases-basic/README.id.md) · 🏠 [Beranda kursus](../../README.id.md) · [Makan Siang 13 · Containers (Dasar): Container Registry, Container Instances, dan Container Apps](../13-containers-basic/README.id.md) ➡️
 
-<sub>Terakhir divalidasi: Oktober 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
