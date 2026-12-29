@@ -55,12 +55,13 @@ def main():
     total = 0.0
     per_category = {}
     for i, item in enumerate(items, start=1):
+        receipt = cc.Receipt()
         try:
-            container.upsert_item(item)
+            container.upsert_item(item, response_hook=receipt)
         except Exception as exc:  # pylint: disable=broad-except
             print(f"\nStopped at item {i} of {len(items)} ({item['id']}).", file=sys.stderr)
             cc.explain_and_exit(exc)
-        charge = cc.request_charge(container)
+        charge = receipt.charge
         total += charge
         per_category[item["category"]] = per_category.get(item["category"], 0) + 1
         if args.copies == 0 or i <= 5 or i == len(items):
