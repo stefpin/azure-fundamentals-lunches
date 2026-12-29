@@ -153,7 +153,7 @@ disk. It needs no internet access from the VM, and it shows you exactly where yo
 
 Not everything needs a vault. Many platform services back themselves up. **Azure SQL Database** takes automatic
 backups and can restore to any point in time within its retention window (seven days by default). **Azure Cosmos DB**
-takes periodic backups or, with continuous backup, restores to any point in the last 7 or 30 days. **Blob Storage**
+takes periodic backups or, with continuous backup, restores to any point in the last 7, 30 or 35 days. **Blob Storage**
 offers soft delete, versioning and point-in-time restore (Lunch 07). Check what each service gives you by default and
 whether that default matches its RPO.
 
