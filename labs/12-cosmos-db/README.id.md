@@ -112,7 +112,7 @@ az cosmosdb sql container create \
   --partition-key-path "$PARTITION_KEY" --output none
 ```
 
-Tidak ada `--throughput`: container serverless memang tidak punya throughput yang perlu diatur. Dan partition key bersifat permanen. Untuk mengubahnya belakangan, Anda harus menyalin setiap item ke container baru.
+Tidak ada `--throughput`: container serverless memang tidak punya throughput yang perlu diatur. Dan partition key tidak bisa diubah di tempat: kalau nanti butuh kunci lain, setiap item harus dipindahkan ke container baru.
 
 > [!TIP]
 > **Lebih suka portal?** Jalur di portal: *account Cosmos DB Anda › Data Explorer › New Container*. Database id: **Create new** `catalog`; container id `products`; partition key `/category` — lalu kembali ke sini dan lanjutkan dengan Tugas 3.
@@ -178,8 +178,13 @@ Komprominya: primary key adalah rahasia bersama dengan akses baca dan tulis penu
 Dua skrip di `app/` memakai Azure Cosmos DB SDK for Python. `azure-identity` membuat keduanya bisa memakai ulang login Azure CLI Anda, sehingga tidak ada kata sandi atau key di dalam kode. Pasang keduanya ke direktori home Anda:
 
 ```bash
-pip install --user azure-cosmos azure-identity
+pip install --user --upgrade azure-cosmos azure-identity
 ```
+
+Jangan hilangkan `--upgrade`. Microsoft menyarankan `azure-cosmos` versi 4.16.3 atau lebih baru; versi 4.16.0 sampai 4.16.2 punya bug yang membuat query dengan partition key membaca, dan menagih, lebih banyak dari seharusnya.
+
+> [!NOTE]
+> **Jika sebuah skrip menyatakan tidak bisa mendapat token Microsoft Entra**, jalankan `az login --use-device-code` satu kali, selesaikan login di browser Anda, lalu coba lagi. Cloud Shell memang me-login-kan Anda secara otomatis, tetapi login itu tidak mencakup semua jenis token.
 
 `app/products.json` berisi 30 produk: lima per kategori, masing-masing dengan field umum (`id`, `category`, `name`, `price` dalam rupiah, `stock`) dan sebuah objek `attributes` yang bentuknya bergantung pada kategori. Muat produk-produk itu:
 
@@ -341,8 +346,8 @@ Perintah ini menghapus resource group `rg-lunch12-<suffix>` dan, bersamanya, acc
 | `az cosmosdb create` gagal dengan *Sorry, we are currently experiencing high demand in Southeast Asia region…* | Kapasitas di region itu sedang tidak mencukupi | Ulangi perintahnya dengan region lain, misalnya `regionName=eastasia` atau `regionName=indonesiacentral`; resource group boleh tetap di tempatnya |
 | `az cosmosdb create` menyatakan nama sudah dipakai | Nama account adalah nama DNS global | `export LAB12_ACCOUNT=cosmos-nusa-<something-unique>`, jalankan lagi `source lab.env`, lalu ulangi Tugas 1 |
 | Sebuah skrip mencetak *Cosmos DB refused the request (HTTP 403)* dengan *does not have required RBAC permissions to perform action [Microsoft.DocumentDB/databaseAccounts/readMetadata]* | Belum ada data-plane role, atau role-nya belum berlaku | Cek bagian pemeriksaan di Tugas 3; jika assignment-nya sudah ada, tunggu beberapa menit lalu coba lagi |
-| *Could not get a Microsoft Entra token from the Azure CLI* | CLI belum login (berjalan di PC Anda sendiri), atau sesi Cloud Shell sudah kedaluwarsa | Jalankan `az login` (PC) atau mulai ulang Cloud Shell, lalu jalankan `source` untuk kedua file itu lagi |
-| *The Azure Cosmos DB SDK for Python is not installed* | `pip install` dari Tugas 4 belum dijalankan di lingkungan ini | `pip install --user azure-cosmos azure-identity` |
+| *Could not get a Microsoft Entra token from the Azure CLI* | Login otomatis Cloud Shell tidak mencakup jenis token ini, atau Anda belum login | Jalankan `az login --use-device-code`, selesaikan login di browser, lalu coba lagi |
+| *The Azure Cosmos DB SDK for Python is not installed* | `pip install` dari Tugas 4 belum dijalankan di lingkungan ini | `pip install --user --upgrade azure-cosmos azure-identity` |
 | `pip` berhenti dengan `error: externally-managed-environment` (pada sebagian instalasi Linux dan macOS) | Python Anda dikelola oleh sistem operasi | Gunakan virtual environment: `python3 -m venv ~/.venv-lab12 && source ~/.venv-lab12/bin/activate && pip install azure-cosmos azure-identity` |
 | *Set COSMOS_ENDPOINT first* | Shell baru: variabelnya sudah hilang | `cd` ke folder lab lalu jalankan lagi `source ../common/config.sh` dan `source lab.env` |
 | *Not found (HTTP 404)* dari `read` | id yang salah **atau** partition key yang salah, misalnya `read p-coffee-001 tea` | Point read membutuhkan keduanya, dengan ejaan yang persis sama; nilainya peka huruf besar-kecil |
@@ -386,4 +391,4 @@ Lalu jalankan `bash verify.sh`. Buntu? Intip `solution.sh` atau beralih ke mode 
 
 ⬅️ [Bacaan Makan Siang 12](../../lunches/12-cosmos-db/README.id.md) · 🏠 [Semua lab](../README.id.md) · 🏠 [Beranda kursus](../../README.id.md)
 
-<sub>Terakhir divalidasi: Oktober 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
