@@ -138,8 +138,8 @@ az cosmosdb sql container create \
   --partition-key-path "$PARTITION_KEY" --output none
 ```
 
-There is no `--throughput`: serverless containers have none to set. And the partition key is permanent. To change it
-later you would copy every item into a new container.
+There is no `--throughput`: serverless containers have none to set. And the partition key can't be changed in
+place: a different key later means moving every item into a new container.
 
 > [!TIP]
 > **Prefer the portal?** Portal path: *your Cosmos DB account › Data Explorer › New Container*. Database id:
@@ -219,8 +219,16 @@ The two scripts in `app/` use the Azure Cosmos DB SDK for Python. `azure-identit
 sign-in, so there is no password or key in the code. Install both into your home directory:
 
 ```bash
-pip install --user azure-cosmos azure-identity
+pip install --user --upgrade azure-cosmos azure-identity
 ```
+
+Keep `--upgrade`. Microsoft recommends version 4.16.3 or later of `azure-cosmos`; versions 4.16.0 to 4.16.2 had a bug
+that made queries with a partition key read, and charge, more than they should.
+
+> [!NOTE]
+> **If a script says it could not get a Microsoft Entra token**, run `az login --use-device-code` once, finish the sign-in
+> in your browser, and try again. Cloud Shell signs you in automatically, but that sign-in doesn't cover every kind of
+> token.
 
 `app/products.json` holds 30 products: five per category, each with the common fields (`id`, `category`, `name`,
 `price` in rupiah, `stock`) and an `attributes` object whose shape depends on the category. Load them:
@@ -414,8 +422,8 @@ Deletion continues in the background for a few minutes. If you used the key fall
 | `az cosmosdb create` fails with *Sorry, we are currently experiencing high demand in Southeast Asia region…* | Not enough capacity in that region right now | Repeat the command with another region, for example `regionName=eastasia` or `regionName=indonesiacentral`; the resource group can stay where it is |
 | `az cosmosdb create` says the name is already in use | Account names are global DNS names | `export LAB12_ACCOUNT=cosmos-nusa-<something-unique>`, run `source lab.env` again and repeat Task 1 |
 | A script prints *Cosmos DB refused the request (HTTP 403)* with *does not have required RBAC permissions to perform action [Microsoft.DocumentDB/databaseAccounts/readMetadata]* | No data-plane role yet, or it hasn't taken effect | Check Task 3's checkpoint; if the assignment is there, wait a few minutes and retry |
-| *Could not get a Microsoft Entra token from the Azure CLI* | The CLI isn't signed in (running on your own PC), or the Cloud Shell session expired | Run `az login` (PC) or restart Cloud Shell, then `source` the two files again |
-| *The Azure Cosmos DB SDK for Python is not installed* | Task 4's `pip install` didn't run in this environment | `pip install --user azure-cosmos azure-identity` |
+| *Could not get a Microsoft Entra token from the Azure CLI* | Cloud Shell's automatic sign-in doesn't cover this kind of token, or you aren't signed in | Run `az login --use-device-code`, finish the sign-in in the browser, then try again |
+| *The Azure Cosmos DB SDK for Python is not installed* | Task 4's `pip install` didn't run in this environment | `pip install --user --upgrade azure-cosmos azure-identity` |
 | `pip` stops with `error: externally-managed-environment` (some Linux and macOS installs) | Your Python is managed by the operating system | Use a virtual environment: `python3 -m venv ~/.venv-lab12 && source ~/.venv-lab12/bin/activate && pip install azure-cosmos azure-identity` |
 | *Set COSMOS_ENDPOINT first* | New shell: the variables are gone | `cd` into the lab folder and run `source ../common/config.sh` and `source lab.env` again |
 | *Not found (HTTP 404)* from `read` | Wrong id **or** wrong partition key, for example `read p-coffee-001 tea` | A point read needs both, spelled exactly; values are case-sensitive |
@@ -468,4 +476,4 @@ Then run `bash verify.sh`. Stuck? Peek at `solution.sh` or switch to Guided mode
 
 ⬅️ [Lunch 12 reading](../../lunches/12-cosmos-db/README.md) · 🏠 [All labs](../README.md) · 🏠 [Course home](../../README.md)
 
-<sub>Last validated: October 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
