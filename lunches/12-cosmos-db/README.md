@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 12 on YouTube (19 min)](https://youtu.be/vpaky900r8s) · also in [Bahasa Indonesia](https://youtu.be/7p4q-n73BKg)
+
 > **Track:** Core month · **Level:** Basic · **Part 3:** Platform services and data
 > **Time:** 60 minutes · **Prerequisite lunches:** 04, 05, 11
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -75,12 +77,14 @@ drivers and query language your application uses:
 - **API for NoSQL** — the native API: JSON items, a SQL-like query language, and new features (such as vector search)
   first. It is the default choice for new applications.
 - **API for MongoDB** — speaks the MongoDB wire protocol, so existing Mongo apps and tools move across with few changes.
-  The vCore-based MongoDB offering became a separate product in November 2025: **Azure DocumentDB**.
+  The vCore-based MongoDB offering became a separate product in November 2025, **Azure DocumentDB**, and Microsoft now
+  suggests looking there first for MongoDB applications.
 - **API for Apache Cassandra** and **API for Apache Gremlin** — for existing Cassandra (CQL) and graph applications.
 - **API for Table** — a key-value API for apps written for Azure Table Storage that need more speed or global reach.
 
-**Azure Cosmos DB for PostgreSQL** still appears in older material. It is on a retirement path and new deployments are
-blocked; Microsoft points distributed PostgreSQL work to elastic clusters in Azure Database for PostgreSQL instead.
+**Azure Cosmos DB for PostgreSQL** still appears in older material. It retires on 31 March 2029 and new deployments are
+already blocked; Microsoft points distributed PostgreSQL work to elastic clusters in Azure Database for PostgreSQL
+instead.
 
 > [!TIP]
 > Starting from scratch? Choose **API for NoSQL**. The other APIs exist mainly to bring existing applications across
@@ -99,7 +103,7 @@ flowchart TD
   DB1 --> C2["Container: reviews<br/>partition key /productId"]
   DB2 --> C3["Container: carts<br/>partition key /cartId, TTL 7 days"]
   C1 --> I1["Item: p-coffee-001<br/>category coffee, roast medium"]
-  C1 --> I2["Item: p-batik-002<br/>category batik, sizes M L XL"]
+  C1 --> I2["Item: p-batik-001<br/>category batik, sizes M L XL"]
 ```
 
 - The **account** is the top-level resource with a globally unique name and its own endpoint
@@ -128,7 +132,7 @@ How you pay for RUs depends on the **capacity mode** you choose for the account:
 |---|---|---|---|
 | **Provisioned, manual** | The RU/s you reserve, per hour (at least 400 RU/s per container) | Steady, predictable traffic | You pay for idle capacity; requests above it are throttled with HTTP 429 |
 | **Provisioned, autoscale** | The highest RU/s used each hour, between 10% and 100% of a maximum you set | Spiky traffic, such as the 12.12 sale | The floor is 10% of the maximum, even when idle |
-| **Serverless** | Only the RUs you consume, plus storage | Development, testing, low or bursty traffic | Single region only; costs vary with usage, so watch the meter |
+| **Serverless** | Only the RUs you consume, plus storage | Development, testing, low or bursty traffic | Single region only; costs vary with usage, so watch the meter. You can switch to provisioned later, but not back |
 | **Free tier** (a discount on provisioned) | Nothing for the first 1,000 RU/s and 25 GB, for the lifetime of the account | Learning and small production apps | One free-tier account per subscription, chosen at creation; not available for serverless |
 
 When a request needs more RU/s than the container has, Cosmos DB answers with HTTP 429 "request rate too large" and the
@@ -139,13 +143,15 @@ design.
 > Provisioned throughput is billed **in every region** of the account: 1,000 RU/s in three regions is 3,000 RU/s on the
 > bill. And because free tier is one account per subscription and can only be switched on at creation time, it is easy
 > to "use it up" on a forgotten experiment. Check before you create: the portal greys the option out if it's taken.
+> Deleting that old account gives the free tier back.
 
-### 3. Partitioning: the one decision you can't undo
+### 3. Partitioning: the decision that is hardest to undo
 
 Cosmos DB scales by splitting a container across many machines, and the **partition key** decides how. All items with
 the same partition key value form a **logical partition**: every coffee product when the key is `/category`. A logical
 partition holds up to 20 GB, and it is also the boundary for transactions — a stored procedure or transactional batch
-can only change items that share one partition key value.
+can only change items that share one partition key value. (Transactions across partition keys and containers entered
+public preview in June 2026. They come without an SLA and with many limits, so don't build on them yet.)
 
 Behind the scenes, Cosmos DB hashes each key value and places logical partitions on **physical partitions**, the replica
 sets that do the work. You never manage physical partitions; Cosmos DB splits them as data and throughput grow. What you
@@ -184,9 +190,16 @@ When a query includes the partition key, Cosmos DB sends it to one physical part
 latency. In a small container with one physical partition you barely notice; with fifty partitions, every search costs
 fifty times the overhead.
 
-You can't change a container's partition key in place: you create a new container and copy the data across (container
-copy jobs help). If one level isn't enough, **hierarchical partition keys** let you combine up to three levels, such as
-`/customerId` then `/orderId`.
+You can't change a container's partition key in place; the data has to move to a new container. Since June 2026 the
+portal can run that move for you: **Change partition key** copies the container while your app keeps working, then
+pauses writes briefly for the switch. It has a price. The online copy needs continuous backup, updates and deletes cost
+50–100% more request units while it runs, and not every region offers it yet: Southeast Asia does, while Indonesia
+Central isn't on the list at the time of writing (December 2026). Choosing well on day one is still the cheapest
+migration.
+
+If one level isn't enough, **hierarchical partition keys** let you combine up to three levels, such as `/customerId`
+then `/orderId`. And when another page needs a different key, a **global secondary index** keeps a read-only copy of the
+container under a second partition key and updates it for you.
 
 ### 4. Going global: regions and the five consistency levels
 
@@ -202,9 +215,9 @@ and cost will you accept for it? Cosmos DB gives you five **consistency levels**
 | Level | What a reader is promised | Nusantara Retail use | Price of the promise |
 |---|---|---|---|
 | **Strong** | Always the latest committed write | Stock count for the very last batik in a flash sale | Reads cost about twice the RUs; across regions every write waits for all regions; not allowed with multi-region writes |
-| **Bounded staleness** | Lags behind by at most K versions or T seconds | Live sale dashboard that may be up to a minute old | Reads cost about twice the RUs |
+| **Bounded staleness** | Lags behind by at most K versions or T seconds; with several regions, the smallest window is 100,000 writes or 5 minutes | Live sale dashboard that may be up to five minutes old | Reads cost about twice the RUs |
 | **Session** (default) | Within one session you always read your own writes, in order | Dewi edits a price and sees her change immediately | Same cost as the weaker levels |
-| **Consistent prefix** | Never sees writes out of order, but may lag | An order's status timeline | Single-replica reads |
+| **Consistent prefix** | Writes made in one transaction always appear together; single writes can lag, just like eventual | An order and its lines, saved in one transaction: nobody ever sees half an order | Single-replica reads |
 | **Eventual** | No ordering guarantee; replicas converge over time | Product view counters and "likes" | Cheapest and fastest |
 
 ```mermaid
@@ -226,9 +239,11 @@ sees their own changes, while reads stay as cheap and fast as eventual.
 
 Consistency also shapes disaster recovery. If a whole region is lost, the writes that hadn't replicated yet are lost
 with it. Microsoft's documentation puts that window at under 15 minutes for session, consistent prefix and eventual in a
-multi-region account, and at zero for strong — which is exactly why strong consistency makes every write wait for the
-other regions. Multi-region accounts also raise the availability SLA, up to 99.999% depending on the configuration.
-Lunch 17 calls this window the **recovery point objective**.
+multi-region account, and at zero for strong. Lunch 17 calls this window the **recovery point objective**. That zero is
+exactly why strong consistency makes every write wait for the other regions. Microsoft's formula for those writes, at
+the 99th percentile, is twice the round trip between the two farthest regions, plus 10 ms. Jakarta to Singapore and back
+takes about 17 ms, so roughly 2 × 17 + 10 = 44 ms. Multi-region accounts also raise the availability SLA, up to 99.999%
+depending on the configuration.
 
 > [!NOTE]
 > **Pause and think:** During the 12.12 flash sale, the price of a batik shirt drops at exactly 00:00. Shoppers in
@@ -246,8 +261,10 @@ Three more features make Cosmos DB pleasant to work with:
   Function (Lunch 14) can react to it: refresh the search index, or tell waiting shoppers that a sold-out batik is back
   in stock. By default deletes don't appear; a mode that captures them requires continuous backup.
 - **Built-in backups.** Every account is backed up automatically. The default periodic mode takes a full backup every
-  four hours and keeps the latest two; continuous mode adds point-in-time restore for the last 7 or 30 days. Lunch
-  17 puts these into a disaster recovery plan.
+  four hours and keeps the latest two; continuous mode adds point-in-time restore for the last 7, 30 or 35 days. You
+  restore a continuous backup yourself; for a periodic one you open a support request. By default, periodic backups are
+  also copied to the *paired region*. Indonesia Central has no paired region, so choose zone-redundant backup storage
+  where it's offered. Lunch 17 puts these into a disaster recovery plan.
 
 So which database should Nusantara Retail use? Both, each for what it does best:
 
@@ -266,6 +283,12 @@ with Microsoft Entra ID and a Cosmos DB data-plane role (Lunch 05 and Lunch 15),
 
 Production would live in **Indonesia Central** for data residency. Product names and prices aren't personal data, so a
 read region in Southeast Asia could serve shoppers abroad — carts holding customer IDs deserve a residency check first.
+
+That read region also answers Ibu Sari's question about Medan and Makassar, at least in part. Azure has one region in
+Indonesia, so shoppers in both cities reach the database in Jakarta, about 1,400 km away in a straight line. Singapore
+is only about 620 km from Medan, so the same read region could make catalogue pages faster there too. Makassar stays
+with Jakarta, because Singapore is farther (about 1,880 km). Cables don't follow straight lines, so measure from both
+cities before you pay for a second region.
 
 Before you build, learn from the mistakes teams make most often with their first Cosmos DB app:
 
@@ -310,7 +333,8 @@ What to watch for:
 
    **A hot partition.** One key value (the online store) receives most writes and hits the per-partition ceiling while
    other partitions idle. Re-create the container with a high-cardinality key such as `/customerId` (or hierarchical
-   keys) and copy the data, because a partition key can't be changed in place.
+   keys) and copy the data, because a partition key can't be changed in place. The portal's **Change partition key** can
+   run that copy for you.
 
    </details>
 3. Your lab subscription already has a free-tier Cosmos DB account from a past experiment. You want a short-lived
@@ -334,7 +358,7 @@ What to watch for:
    <details><summary>Show answer</summary>
 
    **Azure SQL.** The data is relational and needs multi-table joins and transactions; in Cosmos DB, transactions are
-   limited to items that share one partition key value.
+   limited to items that share one partition key value (wider ones are only a preview).
 
    </details>
 
@@ -344,8 +368,8 @@ What to watch for:
   after the account is created.
 - Everything costs **request units**: a 1 KB point read is 1 RU, and you pay for them through provisioned, autoscale or
   serverless capacity — plus one free-tier account per subscription.
-- The **partition key** is a one-way door: pick a property with many values that spreads traffic evenly and appears in
-  your most common queries, or you'll build a hot partition.
+- The **partition key** is hard to change later: pick a property with many values that spreads traffic evenly and appears
+  in your most common queries, or you'll build a hot partition.
 - Five **consistency levels** trade freshness against latency and cost; **session** is the default and the right
   answer for most apps.
 - Use Cosmos DB for flexible, fast, globally distributed data such as catalogues and carts, and keep relational,
@@ -384,4 +408,4 @@ level, then fix an expensive search query by adding the partition key.
 
 ⬅️ [Lunch 11 · Relational Databases (Basic): Azure SQL](../11-relational-databases-basic/README.md) · 🏠 [Course home](../../README.md) · [Lunch 13 · Containers (Basic): Container Registry, Container Instances and Container Apps](../13-containers-basic/README.md) ➡️
 
-<sub>Last validated: October 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
