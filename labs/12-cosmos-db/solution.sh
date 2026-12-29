@@ -65,7 +65,7 @@ fi
 banner "Task 4 · SDK and products"
 if ! python3 -c "import azure.cosmos, azure.identity" 2>/dev/null; then
   info "Installing azure-cosmos and azure-identity into your home directory..."
-  python3 -m pip install --user --quiet azure-cosmos azure-identity
+  python3 -m pip install --user --quiet --upgrade azure-cosmos azure-identity
 fi
 export COSMOS_ENDPOINT
 COSMOS_ENDPOINT="$(az cosmosdb show -g "$RG" -n "$ACCOUNT" --query documentEndpoint --output tsv)"
@@ -74,13 +74,17 @@ for attempt in 1 2 3 4 5 6 7 8 9 10; do
   rc=0
   python3 "${LAB_DIR}/app/load_products.py" || rc=$?
   if (( rc == 0 )); then loaded=1; break; fi
-  if (( rc != 3 )); then exit "$rc"; fi
+  if (( rc == 3 )); then
+    echo "Sign in as shown above, then run solution.sh again. It skips everything that already exists." >&2
+    exit 3
+  fi
+  if (( rc != 4 )); then exit "$rc"; fi
   info "Attempt ${attempt}: access not granted yet (role assignments take a few minutes). Waiting 30 s..."
   sleep 30
 done
 if (( loaded == 0 )); then
   echo "The data-plane role still isn't effective. Wait a few minutes and run solution.sh again." >&2
-  exit 3
+  exit 4
 fi
 
 banner "Task 5 · Point read vs queries"
