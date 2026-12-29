@@ -22,7 +22,8 @@ CONSISTENCY_LEVELS = ["Strong", "BoundedStaleness", "Session", "ConsistentPrefix
 
 EXIT_ERROR = 1        # anything unexpected
 EXIT_SETUP = 2        # missing package or environment variable
-EXIT_AUTH = 3         # signed out, or no data-plane permission (yet)
+EXIT_SIGNIN = 3       # no Microsoft Entra token: sign in first, waiting doesn't help
+EXIT_ACCESS = 4       # signed in, but no data-plane permission (yet): wait and retry
 
 
 def fail(message, code=EXIT_ERROR):
@@ -35,7 +36,7 @@ def _import_sdk():
         from azure.cosmos import CosmosClient  # noqa: F401
     except ImportError:
         fail("The Azure Cosmos DB SDK for Python is not installed. Install it with:\n"
-             "    pip install --user azure-cosmos azure-identity", EXIT_SETUP)
+             "    pip install --user --upgrade azure-cosmos azure-identity", EXIT_SETUP)
     from azure.cosmos import CosmosClient
     return CosmosClient
 
@@ -49,7 +50,7 @@ def _credential():
         from azure.identity import AzureCliCredential, ChainedTokenCredential, ManagedIdentityCredential
     except ImportError:
         fail("The azure-identity package is not installed. Install it with:\n"
-             "    pip install --user azure-cosmos azure-identity", EXIT_SETUP)
+             "    pip install --user --upgrade azure-cosmos azure-identity", EXIT_SETUP)
     try:
         cli = AzureCliCredential(process_timeout=30)
     except TypeError:  # older azure-identity versions have no process_timeout
@@ -63,17 +64,20 @@ def explain_and_exit(exc):
     """Turn the most common SDK errors into a short, actionable message."""
     status = getattr(exc, "status_code", None)
     name = type(exc).__name__
-    text = str(exc).splitlines()[0] if str(exc) else name
+    lines = [line.strip() for line in str(exc).splitlines() if line.strip()] or [name]
+    text = lines[0]
     if name in ("ClientAuthenticationError", "CredentialUnavailableError"):
+        details = "\n             ".join(line[:200] for line in lines[:4])
         fail("Could not get a Microsoft Entra token from the Azure CLI.\n"
-             "  - Run 'az account show' to check that you are signed in (run 'az login' if not).\n"
-             f"  - Details: {text}", EXIT_AUTH)
+             "  - Run 'az login --use-device-code' once, finish the sign-in in your browser, and try again.\n"
+             "    Cloud Shell signs you in automatically, but that sign-in doesn't cover every kind of token.\n"
+             f"  - Details: {details}", EXIT_SIGNIN)
     if status in (401, 403):
         fail(f"Cosmos DB refused the request (HTTP {status}).\n"
              "  - Using Entra ID? Your identity needs the data-plane role 'Cosmos DB Built-in Data Contributor'\n"
              "    on this account (Task 3). New role assignments can take a few minutes to apply: wait and retry.\n"
              "  - Using COSMOS_KEY? Check that the key belongs to this account.\n"
-             f"  - Details: {text[:300]}", EXIT_AUTH)
+             f"  - Details: {text[:300]}", EXIT_ACCESS)
     if status == 404:
         fail(f"Not found (HTTP 404): check that database '{DATABASE}' and container '{CONTAINER}' exist,\n"
              "and that the id and partition key value you asked for are spelled exactly right.", EXIT_ERROR)
@@ -116,17 +120,27 @@ def account_default_consistency(client):
         return None
 
 
-def last_headers(container):
-    headers = getattr(container.client_connection, "last_response_headers", None)
-    return headers or {}
+class Receipt:
+    """The price of one operation in request units (RU), read from the responses themselves.
 
+    Pass it to the SDK as response_hook: the SDK calls it with the headers of every response that
+    belongs to the operation. The client also keeps a shared copy of the latest headers, but a
+    background request can overwrite that copy, so this class doesn't use it.
+    """
 
-def request_charge(container):
-    """Request units (RU) charged for the last operation the container client ran."""
-    try:
-        return float(last_headers(container).get("x-ms-request-charge", 0) or 0)
-    except (TypeError, ValueError):
-        return 0.0
+    def __init__(self):
+        self.headers = []
+        self.charge = 0.0
+
+    def __call__(self, headers, result=None):
+        if hasattr(result, "by_page"):  # older SDK versions call the hook once before the first request
+            return
+        headers = {str(name).lower(): value for name, value in (headers or {}).items()}
+        self.headers.append(headers)
+        try:
+            self.charge += float(headers.get("x-ms-request-charge", 0) or 0)
+        except (TypeError, ValueError):
+            pass
 
 
 def rupiah(value):
