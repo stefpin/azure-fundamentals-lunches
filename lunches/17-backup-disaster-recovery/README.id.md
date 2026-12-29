@@ -185,8 +185,8 @@ sebenarnya berada.
 
 Tidak semua hal membutuhkan vault. Banyak layanan platform mencadangkan dirinya sendiri. **Azure SQL Database** membuat
 backup otomatis dan bisa di-restore ke titik waktu mana pun dalam masa retensinya (tujuh hari secara default). **Azure
-Cosmos DB** membuat backup berkala, atau dengan continuous backup, bisa di-restore ke titik mana pun dalam 7 atau 30
-hari terakhir. **Blob Storage** menyediakan soft delete, versioning, dan point-in-time restore (Makan Siang 07).
+Cosmos DB** membuat backup berkala, atau dengan continuous backup, bisa di-restore ke titik mana pun dalam 7, 30,
+atau 35 hari terakhir. **Blob Storage** menyediakan soft delete, versioning, dan point-in-time restore (Makan Siang 07).
 Periksa apa yang diberikan setiap layanan secara default, dan apakah default itu sesuai dengan RPO-nya.
 
 > [!WARNING]
