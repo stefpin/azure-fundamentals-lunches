@@ -103,8 +103,8 @@ az acr show --name "$ACR_NAME" --query "{tier:sku.name, adminUser:adminUserEnabl
 Notice that the image now has a new name in your registry, `storefront:v1`, while its content (and digest) is
 identical to the Microsoft original. The admin user is `false`: nothing in this lab needs a registry password.
 
-**Optional — build in the cloud with ACR Tasks.** The [`app/Dockerfile`](app/Dockerfile) adds one layer on top of
-the sample image (a new default title). If your subscription allows ACR Tasks, build it in Azure:
+**Optional — build in the cloud with ACR Tasks.** The [`app/Dockerfile`](app/Dockerfile) puts one small change on
+top of the sample image (a new default title). If your subscription allows ACR Tasks, build it in Azure:
 
 ```bash
 az acr build --registry "$ACR_NAME" --image storefront:v1-built ./app
@@ -158,14 +158,17 @@ DNS name, not a managed HTTPS endpoint.
 
 ## Task 3 · Deploy to Container Apps and pull with a managed identity
 
-First create the environment, the secure boundary that your apps share. It takes two to four minutes. If you do not
-name a Log Analytics workspace, the CLI creates one for the environment's logs and tells you so.
+First create the environment, the secure boundary that your apps share. It takes two to four minutes. The
+`--logs-destination` line makes the CLI create a Log Analytics workspace for the environment's logs. Older versions of
+the Azure CLI did that on their own; since version 2.94 (December 2026) the default is Azure Monitor, which creates no
+workspace.
 
 ```bash
 az containerapp env create \
   --name cae-nusa \
   --resource-group "$RG" \
   --location "$LOCATION" \
+  --logs-destination log-analytics \
   --output none
 ```
 
@@ -218,6 +221,10 @@ az role assignment list --assignee "$PRINCIPAL_ID" --scope "$ACR_ID" --query "[]
 
 The first request may take a few seconds: that is the cold start of the first replica.
 
+> [!NOTE]
+> **Why not Container Apps Express?** It wakes from zero in well under a second, but at the time of writing it has no
+> system-assigned identity and no traffic splitting. This lab uses both: the identity in this task, the split in Task 5.
+
 > [!TIP]
 > **Prefer the portal?** Open *Container Apps › ca-nusa-storefront*. **Settings › Identity** shows the system-assigned
 > identity, **Application › Containers** shows the image from your registry, and **Application › Revisions and
@@ -252,9 +259,9 @@ done
 wait "$LOAD_PID"
 ```
 
-The count climbs, and it never passes five because that is your maximum. When the load stops, the platform waits
-before it removes replicas: the cool-down before the last replica goes is 300 seconds by default. Check again after
-about seven minutes:
+The count climbs in steps, usually 1, then 4, then 5, and it never passes five because that is your maximum. (The loop
+only looks every 15 seconds, so you may miss a step.) When the load stops, the platform waits before it removes
+replicas: the cool-down before the last replica goes is 300 seconds by default. Check again after about seven minutes:
 
 ```bash
 sleep 420
@@ -413,7 +420,7 @@ app. Deletion continues in the background for a few minutes.
    ```
 
    If the pull is refused, read the prerequisites in the Container Instances article about deploying from a registry
-   with a managed identity; they change from time to time.
+   with a managed identity. At the time of writing it asks for a Premium registry, and this lab's registry is Basic.
 2. **Use your own build.** If `az acr build` worked in Task 1, deploy `storefront:v1-built` as a third revision and
    give it 10% of the traffic.
 3. **Add a label.** A label gives v2 a stable test address that does not change when you move it to another
@@ -459,4 +466,4 @@ Then run `bash verify.sh`. Stuck? Peek at `solution.sh` or switch to Guided mode
 
 ⬅️ [Lunch 13 reading](../../lunches/13-containers-basic/README.md) · 🏠 [All labs](../README.md) · 🏠 [Course home](../../README.md)
 
-<sub>Last validated: October 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
