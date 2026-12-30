@@ -63,7 +63,8 @@ info "Container Instances: http://${ACI_FQDN}"
 banner "Task 3 · Container Apps environment and app"
 if ! az containerapp env show --name "$ENV_NAME" --resource-group "$RG" --output none 2>/dev/null; then
   info "Creating environment ${ENV_NAME} (2–4 minutes)..."
-  az containerapp env create --name "$ENV_NAME" --resource-group "$RG" --location "$LOCATION" --output none
+  az containerapp env create --name "$ENV_NAME" --resource-group "$RG" --location "$LOCATION" \
+    --logs-destination log-analytics --output none
 fi
 
 # The documented step-by-step path, used only if the one-step create fails:
