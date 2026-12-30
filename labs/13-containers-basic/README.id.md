@@ -106,8 +106,9 @@ Perhatikan bahwa image itu kini punya nama baru di registry Anda, `storefront:v1
 identik dengan aslinya dari Microsoft. Admin user bernilai `false`: tidak ada satu pun bagian lab ini yang membutuhkan
 kata sandi registry.
 
-**Opsional — build di cloud dengan ACR Tasks.** File [`app/Dockerfile`](app/Dockerfile) menambahkan satu layer di atas
-image contoh (judul default yang baru). Jika subscription Anda mengizinkan ACR Tasks, build image itu di Azure:
+**Opsional — build di cloud dengan ACR Tasks.** File [`app/Dockerfile`](app/Dockerfile) menambahkan satu perubahan
+kecil di atas image contoh (judul default yang baru). Jika subscription Anda mengizinkan ACR Tasks, build image itu di
+Azure:
 
 ```bash
 az acr build --registry "$ACR_NAME" --image storefront:v1-built ./app
@@ -167,14 +168,16 @@ terkelola.
 ## Tugas 3 · Men-deploy ke Container Apps dan menarik image dengan managed identity
 
 Pertama, buat environment, yaitu batas aman yang dipakai bersama oleh aplikasi-aplikasi Anda. Prosesnya memakan waktu
-dua sampai empat menit. Jika Anda tidak menyebutkan workspace Log Analytics, CLI akan membuatkannya untuk log
-environment dan memberi tahu Anda.
+dua sampai empat menit. Baris `--logs-destination` membuat CLI menyiapkan workspace Log Analytics untuk log environment
+ini. Azure CLI versi lama melakukannya sendiri; sejak versi 2.94 (Desember 2026) bawaannya adalah Azure Monitor, yang
+tidak membuat workspace.
 
 ```bash
 az containerapp env create \
   --name cae-nusa \
   --resource-group "$RG" \
   --location "$LOCATION" \
+  --logs-destination log-analytics \
   --output none
 ```
 
@@ -227,6 +230,11 @@ az role assignment list --assignee "$PRINCIPAL_ID" --scope "$ACR_ID" --query "[]
 
 Request pertama mungkin memakan waktu beberapa detik: itulah cold start dari replica pertama.
 
+> [!NOTE]
+> **Mengapa bukan Container Apps Express?** Express bangun dari nol dalam waktu jauh di bawah satu detik, tetapi saat
+> tulisan ini dibuat belum punya system-assigned identity dan pembagian trafik. Lab ini memakai keduanya: identity di
+> tugas ini, pembagian trafik di Tugas 5.
+
 > [!TIP]
 > **Lebih suka portal?** Buka *Container Apps › ca-nusa-storefront*. **Settings › Identity** menampilkan
 > system-assigned identity, **Application › Containers** menampilkan image dari registry Anda, dan **Application ›
@@ -261,7 +269,8 @@ done
 wait "$LOAD_PID"
 ```
 
-Jumlahnya naik, dan tidak pernah melewati lima karena itulah batas maksimum Anda. Ketika beban berhenti, platform
+Jumlahnya naik bertahap, biasanya 1, lalu 4, lalu 5, dan tidak pernah melewati lima karena itulah batas maksimum Anda.
+(Loop-nya hanya memeriksa setiap 15 detik, jadi bisa saja ada langkah yang terlewat.) Ketika beban berhenti, platform
 menunggu dulu sebelum menghapus replica: masa tenang (cool-down) sebelum replica terakhir hilang secara default adalah
 300 detik. Periksa lagi setelah sekitar tujuh menit:
 
@@ -425,7 +434,8 @@ milik aplikasi ikut terhapus bersama aplikasinya. Penghapusan masih berlanjut di
    ```
 
    Jika penarikan image ditolak, baca prasyaratnya di artikel Container Instances tentang deployment dari registry
-   dengan managed identity; prasyarat itu berubah dari waktu ke waktu.
+   dengan managed identity. Saat tulisan ini dibuat, artikel itu meminta registry Premium, sedangkan registry lab ini
+   Basic.
 2. **Pakai hasil build Anda sendiri.** Jika `az acr build` berhasil di Tugas 1, deploy `storefront:v1-built` sebagai
    revision ketiga dan beri revision itu 10% trafik.
 3. **Tambahkan label.** Label memberi v2 alamat uji yang stabil, yang tidak berubah ketika Anda memindahkan label itu ke
@@ -471,4 +481,4 @@ Lalu jalankan `bash verify.sh`. Buntu? Intip `solution.sh` atau beralih ke mode 
 
 ⬅️ [Bacaan Makan Siang 13](../../lunches/13-containers-basic/README.id.md) · 🏠 [Semua lab](../README.id.md) · 🏠 [Beranda kursus](../../README.id.md)
 
-<sub>Terakhir divalidasi: Oktober 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
