@@ -213,7 +213,7 @@ can't we sell?"* Nobody answered. Every lunch moves Nusantara Retail one step cl
   build tasks); Azure Container Instances (fast single containers, per-second billing); Azure Container Apps
   (environments, revisions, ingress, scale rules, scale to zero, Dapr at a glance); when to move to AKS (Lunch 29);
   comparison table (ACI vs Container Apps vs AKS vs App Service for containers).
-- **Demo (animation):** build → push → run; Container Apps scaling 0 → 1 → 5 → 0 replicas with HTTP load; a revision traffic split 80/20.
+- **Demo (animation):** build → push → run; Container Apps scaling 0 → 1 → 4 → 5 → 0 replicas with HTTP load; a revision traffic split 80/20.
 - **Video idea:** creating a container app from an image and watching replicas scale.
 - **Lab 13 · Package the storefront (≈45 min, 💲):** registry; import a public sample image; run it in ACI; deploy it to
   Container Apps with external ingress and a scale rule (min 0); generate load; new revision with a traffic split.
