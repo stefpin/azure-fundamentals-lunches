@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 13 on YouTube (19 min)](https://youtu.be/nXY8kAo_R1g) · also in [Bahasa Indonesia](https://youtu.be/E2Xb91mYyw4)
+
 > **Track:** Core month · **Level:** Basic · **Part 3:** Platform services and data
 > **Time:** 60 minutes · **Prerequisite lunches:** 02, 10
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -58,8 +60,9 @@ why cloud providers can rent you containers by the second.
 
 The package you ship is a **container image**: a read-only, layered file system plus a little metadata, such as the
 command to run and the default environment variables. You describe how to build it in a text file called a
-**Dockerfile**. Each instruction adds a **layer**, and layers are cached and shared, so a code change usually rebuilds
-and uploads only the thin top layer, not the runtime underneath.
+**Dockerfile**. Each instruction that changes files adds a **layer**; `EXPOSE` and `CMD` only add a note to the
+metadata. Layers are cached and shared, so a code change usually rebuilds and uploads only the thin top layer, not the
+runtime underneath.
 
 ```dockerfile
 FROM python:3.12-slim                  # base layer: OS libraries and the Python runtime
@@ -138,7 +141,7 @@ There are three ways to get an image into ACR:
   Tasks can also rebuild automatically when you commit to Git or when a base image gets a security patch.
 
 > [!IMPORTANT]
-> At the time of writing (October 2026), ACR Tasks runs are paused for subscriptions that use Azure free credits; a
+> At the time of writing (December 2026), ACR Tasks runs are paused for subscriptions that use Azure free credits; a
 > build fails with `TasksOperationsNotAllowed`. That is why the lab imports a public image and keeps the cloud build
 > as an optional extra. Check the ACR Tasks documentation for the current status.
 
@@ -175,8 +178,12 @@ typical pair is an app plus a small log-shipping helper. Each group is isolated 
 on the same hardware cannot see into it.
 
 A **restart policy** tells ACI what to do when the process ends. `Always`, the default, suits web servers. `OnFailure`
-retries only after errors. `Never` suits run-to-completion work, such as Nusantara Retail's nightly price import: the
-job runs for ten minutes, exits, and the meter stops.
+retries only after errors. `Never` suits run-to-completion work: a ten-minute import runs, exits cleanly, and the meter
+stops. (After an exit with an error, the platform may still try again, even with `Never`.)
+
+What ACI doesn't have is an alarm clock. A container that must run every night needs something else to start it, such as
+a Logic Apps workflow with a recurrence trigger (Lunch 14 introduces Logic Apps). Section 4 shows a service with the
+timer built in, for jobs like Nusantara Retail's nightly price import.
 
 Day-to-day operations stay small too. `az container logs` shows what the process printed, `az container attach` streams
 that output live, and `az container exec` opens a shell inside a running container when you need to look around. You
@@ -193,7 +200,7 @@ needs a user-assigned managed identity with AcrPull; it cannot use a system-assi
 Newer options build on the same engine: **Spot containers** run interruptible work at a discount, **confidential
 containers** protect data while it is in memory, **NGroups** keep a set of related container groups running with
 rolling upgrades across zones, and **virtual nodes** let an AKS cluster burst pods into ACI. For Nusantara Retail, ACI
-fits the price import, a quick test of a vendor's image, or a short-lived build agent.
+fits a quick test of a vendor's image, a one-off data load, or a short-lived build agent.
 
 ### 4. Azure Container Apps: serverless apps that scale to zero
 
@@ -204,8 +211,9 @@ and Dapr for microservice building blocks), but it never asks you to manage, upg
 Four building blocks matter:
 
 - An **environment** is a secure boundary around a group of apps. Apps in one environment share a virtual network and
-  a Log Analytics workspace and can call each other by name. The default type is a **workload profiles environment**,
-  which offers the serverless **Consumption** profile plus optional **Dedicated** profiles with reserved hardware.
+  one destination for their logs, such as a Log Analytics workspace, and can call each other by name. The default type
+  is a **workload profiles environment**, which offers the serverless **Consumption** profile plus optional
+  **Dedicated** profiles with reserved hardware.
 - A **container app** is your application. Its configuration (ingress, secrets, registry sign-in, revision mode)
   applies to the whole app.
 - A **revision** is an immutable snapshot of the app's template: image, environment variables, CPU and memory, and scale
@@ -222,11 +230,12 @@ You also declare the **target port**: the port your process listens on inside th
 > platform cannot reach your app: the revision never becomes healthy and every request fails. `EXPOSE` in a Dockerfile
 > is documentation only, so check the image's documentation and set the target port to match.
 
-Each revision scales between a minimum and a maximum number of replicas, by default 0 and 10 (at the time of writing
-you can configure up to 1,000). **Scale rules** decide when to add replicas: an **HTTP rule** watches concurrent
-requests per replica (10 by default), a TCP rule watches connections, and a custom rule can use any KEDA scaler, such as
-Service Bus queue length. The arithmetic is simple: 45 concurrent requests with a target of 10 gives
-ceil(45 ÷ 10) = 5 replicas, capped at your maximum.
+Each revision scales between a minimum and a maximum number of replicas, by default 0 and 10 (at the time of writing you
+can configure up to 1,000). **Scale rules** decide when to add replicas: an **HTTP rule** watches concurrent requests
+per replica (10 by default), a TCP rule watches connections, and a custom rule can use any KEDA scaler, such as Service
+Bus queue length. The arithmetic is simple: 45 concurrent requests with a target of 10 gives ceil(45 ÷ 10) = 5 replicas,
+capped at your maximum. They don't all start at once, though. From zero the platform goes to 1, then to 4, and after
+that it can double at each step, so this app climbs 1, 4, 5.
 
 With a minimum of zero, a quiet app scales to zero after a cool-down (300 seconds by default) and costs nothing for
 compute while it sleeps. The trade-off is a **cold start**: the first request after a quiet spell waits a few seconds
@@ -254,8 +263,18 @@ confident. A labels mode, in preview at the time of writing, adds named labels s
 
 Two more features are worth knowing by name. **Dapr** is an optional sidecar that gives your code standard APIs for
 service-to-service calls, publish and subscribe messaging and state, so the code is not tied to one message broker.
-**Jobs** run containers to completion on demand, on a schedule or when events arrive, which makes them a second option
-for the nightly price import.
+**Jobs** run containers to completion on demand, on a schedule or when events arrive.
+
+A scheduled job is the natural home for the nightly price import: it starts by itself, and it bills only while it runs.
+One trap: the schedule is a cron expression in UTC. For 02:00 in Jakarta you write `0 19 * * *`, because that is 19:00
+UTC on the evening before.
+
+There is also a faster lane. **Container Apps Express**, generally available since September 2026, takes just your image
+and gives you a running HTTPS app in seconds, and it wakes from zero in well under a second. It has the same per-second
+prices and the same free grant. What you give up is choice: at the time of writing (December 2026), Express has no
+traffic splitting, custom domains, jobs or system-assigned identities, and it needs a Microsoft Entra ID account, not a
+personal Microsoft account. The storefront shows a new version to 20% of shoppers first, so it stays in a standard
+environment. For a simple web app or API, look at Express first.
 
 On the Consumption plan you pay per second for the vCPU and memory your replicas use, plus a small charge per million
 requests. Each subscription gets a monthly free grant (at the time of writing, 180,000 vCPU-seconds, 360,000 GiB-seconds
@@ -273,7 +292,7 @@ platform you have to look after.
 | Scaling | None built in; create more groups | Automatic by HTTP, TCP or events, down to zero | Pod and node autoscalers you configure | Manual or autoscale of the plan; no scale to zero |
 | You pay for | Per second of vCPU and memory | Per second of use plus requests (free grant), or Dedicated profiles | The node VMs, plus a fee on the Standard and Premium tiers | Plan instances, whether busy or idle |
 | Kubernetes API | No | No | Yes | No |
-| Best for | Jobs, quick tests, build agents, burst capacity | Microservices, APIs, event-driven workers, apps that idle | Platform teams, Helm charts and operators, fine-grained control | Classic web apps that want deployment slots and built-in sign-in |
+| Best for | One-off jobs, quick tests, build agents, burst capacity | Microservices, APIs, event-driven workers, scheduled jobs, apps that idle | Platform teams, Helm charts and operators, fine-grained control | Classic web apps that want deployment slots and built-in sign-in |
 
 Read the table from left to right as "more control, more responsibility". Start with the simplest service that meets
 the requirement. For most of Nusantara Retail's new container workloads, that is Container Apps.
@@ -296,9 +315,10 @@ Here is the plan you take back to Ibu Sari:
   sized for the 12.12 sale. The test environment keeps a minimum of zero to save money; production keeps a minimum of
   one or two, accepting a small idle charge so that the first shopper of the morning never waits.
 - **Safer releases.** Multiple revision mode lets Dewi send 20% of shoppers to a new version, watch the error rate, and
-  then move to 100%, or back to 0% in seconds.
-- **The nightly price import.** A scheduled Container Apps job, or ACI with the `Never` restart policy. Either way it
-  bills for ten minutes, not twenty-four hours.
+  then move to 100%, or back to 0% in seconds. That split is also why the storefront runs in a standard environment and
+  not on Express.
+- **The nightly price import.** A scheduled Container Apps job with the cron expression `0 19 * * *`, which is 02:00 in
+  Jakarta. It bills for ten minutes, not twenty-four hours.
 - **Data stays outside.** Orders stay in Azure SQL and the catalogue in Cosmos DB; secrets move to Key Vault in
   Lunch 15. Containers can be replaced at any moment without losing anything.
 
@@ -326,17 +346,19 @@ takes the same images onto a full Kubernetes cluster.
 What to watch for:
 
 - The same image travels from Dewi's laptop to the registry and on to two different services without changing.
-- The replica counter goes 0 → 1 → 5 → 0 as shoppers arrive and leave, and the first request pays the cold start.
+- The replica counter goes 0 → 1 → 4 → 5 → 0 as shoppers arrive and leave, and the first request pays the cold start.
 - The 80/20 split needs two active revisions, while a wrong target port breaks every revision at once.
 
 ## ✅ Knowledge check (≈5 minutes)
 
-1. A vendor's price-import container runs for about ten minutes every night and then exits. Which service is the
-   simplest fit, and which setting makes it stop billing when the work is done?
+1. A vendor's price-import container must run every night at 02:00 Jakarta time. It works for about ten minutes and then
+   exits. Which service fits best, and what do you write in its schedule?
    <details><summary>Show answer</summary>
 
-   Azure Container Instances with the restart policy `Never` (a scheduled Container Apps job also works). ACI bills per
-   second while the container group runs, so a ten-minute job costs ten minutes.
+   A scheduled Container Apps job with the cron expression `0 19 * * *`. The schedule is in UTC, and 19:00 UTC is 02:00
+   in Jakarta. The job starts by itself, runs to completion, and bills only while it runs. Azure Container Instances
+   with the restart policy `Never` also stops billing when the work is done, but it has no timer: something else, such
+   as a Logic Apps workflow, has to start it every night.
 
    </details>
 2. You deploy a container app with target port 80, but the image's web server listens on port 8080. What do you see,
@@ -352,7 +374,8 @@ What to watch for:
    <details><summary>Show answer</summary>
 
    With no requests the revision scales to zero replicas, and on the Consumption plan zero replicas incur no compute
-   charges. The trade-off is a cold start of a few seconds for the first shopper after the quiet spell.
+   charges. The trade-off is a cold start: in a standard environment, the first shopper after the quiet spell waits a
+   few seconds. (Express cuts that to well under a second, but it can't split traffic yet.)
 
    </details>
 4. Nusantara Retail wants its registry reachable only through a private endpoint and replicated to a second region.
@@ -377,10 +400,10 @@ What to watch for:
   everywhere, and deploy explicit tags rather than `latest`.
 - Azure Container Registry is your private registry: Basic for learning, Standard for most production, Premium for
   geo-replication and private endpoints. Services pull with managed identities, and the admin user stays off.
-- Azure Container Instances runs a container group in seconds with per-second billing, but with no autoscaling or load
-  balancing; it is ideal for jobs and quick tests.
-- Azure Container Apps adds environments, immutable revisions, HTTPS ingress, scale rules down to zero and traffic
-  splitting, with no Kubernetes to manage. Get the target port right.
+- Azure Container Instances runs a container group in seconds with per-second billing, but with no autoscaling, load
+  balancing or timer; it is ideal for one-off jobs and quick tests.
+- Azure Container Apps adds environments, immutable revisions, HTTPS ingress, scale rules down to zero, traffic
+  splitting and scheduled jobs, with no Kubernetes to manage. Get the target port right.
 - Pick the least platform that meets the need: Container Instances, then Container Apps, then AKS for the full
   Kubernetes API; App Service when it is simply a website.
 
@@ -409,6 +432,8 @@ machine".
 
 - [Microsoft Learn: Comparing Container Apps with other Azure container options](https://learn.microsoft.com/azure/container-apps/compare-options) — Microsoft's own guidance on when to pick each service.
 - [Microsoft Learn: Set scaling rules in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/scale-app) — every rule type, the defaults and how scaling decisions are made.
+- [Microsoft Learn: Jobs in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/jobs) — manual, scheduled and event-driven jobs, with cron examples.
+- [Microsoft Learn: Azure Container Apps express overview](https://learn.microsoft.com/azure/container-apps/express-overview) — what Express supports today, what it doesn't, and in which regions.
 - [Microsoft Learn: Azure Container Registry SKU features and limits](https://learn.microsoft.com/azure/container-registry/container-registry-skus) — the current tier table, limits and how to change tier.
 - [Microsoft Learn: What is Azure Container Instances?](https://learn.microsoft.com/azure/container-instances/container-instances-overview) — container groups, Spot and confidential containers, NGroups and virtual nodes.
 
@@ -416,4 +441,4 @@ machine".
 
 ⬅️ [Lunch 12 · NoSQL with Azure Cosmos DB](../12-cosmos-db/README.md) · 🏠 [Course home](../../README.md) · [Lunch 14 · Serverless: Azure Functions, Logic Apps and Event Grid](../14-serverless/README.md) ➡️
 
-<sub>Last validated: October 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
