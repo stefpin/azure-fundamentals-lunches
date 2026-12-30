@@ -95,6 +95,7 @@ svg .callout > rect{fill:var(--warn-soft);stroke:var(--warn);stroke-width:1.2}
 /* ---------- step states (driven by the engine) ---------- */
 [data-el]{transition:opacity .45s ease}
 [data-el]:not(.is-visible){opacity:0}
+@media (prefers-reduced-motion:no-preference){#r1-5.is-visible{transition-delay:1.3s}} /* step 7: the fifth replica comes after the first four */
 .is-dim{opacity:.22 !important}
 .is-hl > rect, .is-hl > circle, .is-hl > ellipse, .is-hl > polygon,
 rect.is-hl, circle.is-hl, ellipse.is-hl, polygon.is-hl, path.is-hl{stroke:var(--hl) !important;stroke-width:4 !important}
@@ -128,7 +129,7 @@ svg .node > rect.layer{fill:var(--surface)}
   <header class="top">
     <p class="kicker">Lunch 13 · Containers (Basic) · Interactive demo</p>
     <h1>Build once, run anywhere, scale to zero</h1>
-    <p class="lede">Follow Nusantara Retail's storefront image from Dewi's laptop to a private registry, Container Instances and Container Apps. Watch replicas go 0 → 1 → 5 → 0 and a new revision take 20% of the traffic. Press ▶ Play, or step through with Next and Back.</p>
+    <p class="lede">Follow Nusantara Retail's storefront image from Dewi's laptop to a private registry, Container Instances and Container Apps. Watch replicas go 0 → 1 → 4 → 5 → 0 and a new revision take 20% of the traffic. Press ▶ Play, or step through with Next and Back.</p>
   </header>
 
   <main class="layout">
@@ -365,7 +366,7 @@ svg .node > rect.layer{fill:var(--surface)}
   },
   {
     "title": "Run it now with Container Instances",
-    "text": "Container Instances pulls the image and starts a container group in seconds: no VM and no cluster to look after. It answers on a DNS name and bills per second for the CPU and memory it holds. It suits the nightly price import or a quick test, but it does not scale out or balance load by itself.",
+    "text": "Container Instances pulls the image and starts a container group in seconds: no VM and no cluster to look after. It answers on a DNS name and bills per second for the CPU and memory it holds. It suits a quick test or a one-off import. It does not scale out or balance load, and it has no timer: the nightly price import fits better as a scheduled Container Apps job.",
     "show": [
       "n-aci",
       "w-pull-aci",
@@ -451,7 +452,7 @@ svg .node > rect.layer{fill:var(--surface)}
   },
   {
     "title": "Sale traffic: scale out to five",
-    "text": "The 12.12 sale starts. The HTTP scale rule targets 10 concurrent requests per replica, so 45 concurrent requests ask for ceil(45 ÷ 10) = 5 replicas. KEDA adds replicas within seconds, and the maximum of five also caps the bill if the crowd keeps growing. Shoppers never see the scaling; they just see a fast shop.",
+    "text": "The 12.12 sale starts. The HTTP scale rule targets 10 concurrent requests per replica, so 45 concurrent requests ask for ceil(45 ÷ 10) = 5 replicas. KEDA adds them in steps, 1, then 4, then 5, and the maximum of five also caps the bill if the crowd keeps growing. Shoppers never see the scaling; they just see a fast shop.",
     "show": [
       "r1-2",
       "r1-3",
@@ -682,7 +683,7 @@ svg .node > rect.layer{fill:var(--surface)}
    "doc_title": "Makan Siang 13 · Containers (Dasar) — Demo interaktif",
    "kicker": "Makan Siang 13 · Containers (Dasar) · Demo interaktif",
    "title": "Build sekali, jalankan di mana saja, menyusut hingga nol",
-   "lede": "Ikuti perjalanan image toko online Nusantara Retail dari laptop Dewi ke registry privat, Container Instances, dan Container Apps. Saksikan replica bergerak 0 → 1 → 5 → 0 dan sebuah revision baru mengambil 20% trafik. Tekan ▶ Putar, atau telusuri langkah demi langkah dengan Lanjut dan Kembali.",
+   "lede": "Ikuti perjalanan image toko online Nusantara Retail dari laptop Dewi ke registry privat, Container Instances, dan Container Apps. Saksikan replica bergerak 0 → 1 → 4 → 5 → 0 dan sebuah revision baru mengambil 20% trafik. Tekan ▶ Putar, atau telusuri langkah demi langkah dengan Lanjut dan Kembali.",
    "svgTitle": "Sebuah container image berpindah dari laptop ke Azure Container Registry, lalu berjalan di Container Instances dan Container Apps",
    "svgDesc": "Di sebelah kiri, laptop Dewi membangun image berlapis, meteran compute menunjukkan apa yang sedang ditagih, dan para pembeli mengirim request. Di region Azure, sebuah container registry menyimpan image, Container Instances menjalankan satu container group, dan environment Container Apps berisi ingress serta dua revision yang jumlah replica-nya naik turun antara nol dan lima."
   },
@@ -704,7 +705,7 @@ svg .node > rect.layer{fill:var(--surface)}
    },
    {
     "title": "Jalankan sekarang dengan Container Instances",
-    "text": "Container Instances menarik image dan menyalakan sebuah container group dalam hitungan detik: tanpa VM dan tanpa cluster yang perlu diurus. Ia menjawab di sebuah nama DNS dan ditagih per detik untuk CPU dan memori yang dipakainya. Cocok untuk impor harga malam hari atau uji cepat, tetapi ia tidak bisa scale out atau membagi beban dengan sendirinya.",
+    "text": "Container Instances menarik image dan menyalakan sebuah container group dalam hitungan detik: tanpa VM dan tanpa cluster yang perlu diurus. Ia menjawab di sebuah nama DNS dan ditagih per detik untuk CPU dan memori yang dipakainya. Cocok untuk uji cepat atau impor sekali jalan. Ia tidak bisa scale out atau membagi beban, dan tidak punya timer: impor harga malam hari lebih pas sebagai job Container Apps terjadwal.",
     "set": {
      "t-meter": "ACI: ditagih per detik",
      "t-aci": "berjalan · tagihan per detik"
@@ -729,7 +730,7 @@ svg .node > rect.layer{fill:var(--surface)}
    },
    {
     "title": "Trafik promo: scale out ke lima",
-    "text": "Promo 12.12 dimulai. HTTP scale rule menargetkan 10 request bersamaan per replica, jadi 45 request bersamaan meminta ceil(45 ÷ 10) = 5 replica. KEDA menambah replica dalam hitungan detik, dan batas maksimum lima juga mengunci tagihan jika kerumunan terus bertambah. Pembeli tidak pernah melihat proses penskalaan; mereka hanya merasakan toko yang cepat.",
+    "text": "Promo 12.12 dimulai. HTTP scale rule menargetkan 10 request bersamaan per replica, jadi 45 request bersamaan meminta ceil(45 ÷ 10) = 5 replica. KEDA menambahnya bertahap, 1, lalu 4, lalu 5, dan batas maksimum lima juga mengunci tagihan jika kerumunan terus bertambah. Pembeli tidak pernah melihat proses penskalaan; mereka hanya merasakan toko yang cepat.",
     "set": {
      "t-shop": "promo 12.12: 45 sekaligus",
      "t-rep1": "replica: 5 (maksimum tercapai)",
