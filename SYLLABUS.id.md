@@ -247,7 +247,7 @@ setelah lab selesai.
   Azure Container Instances (kontainer tunggal yang cepat, penagihan per detik); Azure Container Apps (environment,
   revision, ingress, scale rule, scale to zero, sekilas tentang Dapr); kapan pindah ke AKS (Makan Siang 29); tabel
   perbandingan (ACI vs Container Apps vs AKS vs App Service untuk kontainer).
-- **Demo (animasi):** build → push → run; Container Apps di-scale 0 → 1 → 5 → 0 replika mengikuti beban HTTP; pembagian
+- **Demo (animasi):** build → push → run; Container Apps di-scale 0 → 1 → 4 → 5 → 0 replika mengikuti beban HTTP; pembagian
   trafik antar-revision 80/20.
 - **Ide video:** membuat container app dari sebuah image dan menyaksikan jumlah replika berubah.
 - **Lab 13 · Mengemas toko online (≈45 menit, 💲):** registry; import image contoh publik; jalankan di ACI; deploy ke
