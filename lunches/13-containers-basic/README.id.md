@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 13 di YouTube (20 menit)](https://youtu.be/E2Xb91mYyw4) · juga dalam [bahasa Inggris](https://youtu.be/nXY8kAo_R1g)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 3:** Layanan platform dan data
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 02, 10
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -73,9 +75,10 @@ cloud bisa menyewakan container kepada Anda per detik.
 
 Kemasan yang Anda kirimkan disebut **container image**: sistem file berlapis yang hanya bisa dibaca (read-only),
 ditambah sedikit metadata, misalnya perintah yang harus dijalankan dan environment variable bawaannya. Cara membangun
-image itu Anda tuliskan dalam sebuah file teks bernama **Dockerfile**. Setiap instruksi menambahkan satu **layer**
-(lapisan), dan layer disimpan dalam cache serta bisa dipakai bersama. Karena itu, perubahan kode biasanya hanya
-membangun ulang dan mengunggah layer teratas yang tipis, bukan runtime di bawahnya.
+image itu Anda tuliskan dalam sebuah file teks bernama **Dockerfile**. Setiap instruksi yang mengubah file menambahkan
+satu **layer** (lapisan); `EXPOSE` dan `CMD` hanya menambahkan catatan di metadata. Layer disimpan dalam cache dan bisa
+dipakai bersama. Karena itu, perubahan kode biasanya hanya membangun ulang dan mengunggah layer teratas yang tipis,
+bukan runtime di bawahnya.
 
 ```dockerfile
 FROM python:3.12-slim                  # base layer: OS libraries and the Python runtime
@@ -165,8 +168,8 @@ Ada tiga cara memasukkan image ke ACR:
   mendapat patch keamanan.
 
 > [!IMPORTANT]
-> Saat tulisan ini dibuat (Oktober 2026), eksekusi ACR Tasks dihentikan sementara untuk subscription yang memakai kredit
-> gratis Azure; build akan gagal dengan `TasksOperationsNotAllowed`. Karena itulah lab mengimpor image publik dan
+> Saat tulisan ini dibuat (Desember 2026), eksekusi ACR Tasks dihentikan sementara untuk subscription yang memakai
+> kredit gratis Azure; build akan gagal dengan `TasksOperationsNotAllowed`. Karena itulah lab mengimpor image publik dan
 > menjadikan build di cloud sebagai tambahan opsional. Periksa dokumentasi ACR Tasks untuk status terbarunya.
 
 Siapa yang boleh menarik image? Manusia melakukan sign-in dengan Entra ID (`az acr login`). Layanan Azure sebaiknya
@@ -208,8 +211,13 @@ group diisolasi di tingkat hypervisor, sehingga tetangga di perangkat keras yang
 
 **Restart policy** (kebijakan restart) memberi tahu ACI apa yang harus dilakukan ketika prosesnya berhenti. `Always`,
 nilai default-nya, cocok untuk web server. `OnFailure` hanya mencoba lagi bila terjadi error. `Never` cocok untuk
-pekerjaan yang berjalan sampai selesai, seperti impor harga malam hari milik Nusantara Retail: job berjalan sepuluh
-menit, keluar, dan meteran biaya pun berhenti.
+pekerjaan yang berjalan sampai selesai: impor sepuluh menit berjalan, selesai tanpa error, dan meteran biaya pun
+berhenti. (Kalau prosesnya berakhir dengan error, platform masih bisa mencobanya lagi, bahkan dengan `Never`.)
+
+Yang tidak dimiliki ACI adalah jam weker. Container yang harus berjalan setiap malam perlu dibangunkan oleh sesuatu yang
+lain, misalnya workflow Logic Apps dengan recurrence trigger (pemicu berulang; Logic Apps diperkenalkan di Makan Siang
+14). Bagian 4 memperkenalkan layanan yang sudah punya timer sendiri, untuk job seperti impor harga malam hari milik
+Nusantara Retail.
 
 Operasional sehari-harinya juga ringkas. `az container logs` menampilkan apa yang dicetak oleh proses,
 `az container attach` mengalirkan output itu secara langsung, dan `az container exec` membuka shell di dalam container
@@ -230,7 +238,7 @@ Beberapa opsi yang lebih baru dibangun di atas mesin yang sama: **Spot container
 diinterupsi dengan harga diskon, **confidential container** melindungi data selama berada di memori, **NGroups** menjaga
 sekumpulan container group yang saling terkait tetap berjalan dengan rolling upgrade di beberapa zona, dan **virtual
 node** memungkinkan cluster AKS "meluberkan" pod ke ACI saat beban memuncak. Bagi Nusantara Retail, ACI cocok untuk
-impor harga, uji cepat image dari vendor, atau build agent yang berumur pendek.
+uji cepat image dari vendor, pemuatan data sekali jalan, atau build agent yang berumur pendek.
 
 ### 4. Azure Container Apps: aplikasi serverless yang bisa menyusut hingga nol
 
@@ -242,9 +250,10 @@ microservice), tetapi Anda tidak pernah diminta untuk mengelola, meng-upgrade, a
 Ada empat komponen dasar yang penting:
 
 - **Environment** (lingkungan) adalah batas aman yang mengelilingi sekelompok aplikasi. Aplikasi dalam satu environment
-  berbagi satu virtual network (*jaringan virtual*) dan satu workspace Log Analytics, serta bisa saling memanggil
-  berdasarkan nama. Jenis default-nya adalah **workload profiles environment**, yang menyediakan profil serverless
-  **Consumption** ditambah profil **Dedicated** opsional dengan perangkat keras yang dicadangkan khusus.
+  berbagi satu virtual network (*jaringan virtual*) dan satu tujuan log, misalnya sebuah workspace Log Analytics, serta
+  bisa saling memanggil berdasarkan nama. Jenis default-nya adalah **workload profiles environment**, yang menyediakan
+  profil serverless **Consumption** ditambah profil **Dedicated** opsional dengan perangkat keras yang dicadangkan
+  khusus.
 - **Container app** adalah aplikasi Anda. Konfigurasinya (ingress, secret, sign-in ke registry, revision mode) berlaku
   untuk seluruh aplikasi.
 - **Revision** adalah snapshot template aplikasi yang tidak bisa diubah (immutable): image, environment variable, CPU
@@ -266,11 +275,12 @@ bertemu penghuninya.
 > dan atur target port agar cocok.
 
 Setiap revision diskalakan di antara jumlah replica minimum dan maksimum, secara default 0 dan 10 (saat tulisan ini
-dibuat, Anda bisa mengatur hingga 1.000). **Scale rule** (aturan penskalaan) menentukan kapan replica ditambah:
-**HTTP rule** memantau jumlah request bersamaan (concurrent) per replica (default 10), TCP rule memantau koneksi, dan
-custom rule bisa memakai scaler KEDA apa pun, misalnya panjang antrean Service Bus. Hitungannya sederhana: 45 request
-bersamaan dengan target 10 menghasilkan ceil(45 ÷ 10) = 5 replica (ceil berarti pembulatan ke atas), dengan batas atas
-sesuai maksimum yang Anda tetapkan.
+dibuat, Anda bisa mengatur hingga 1.000). **Scale rule** (aturan penskalaan) menentukan kapan replica ditambah: **HTTP
+rule** memantau jumlah request bersamaan (concurrent) per replica (default 10), TCP rule memantau koneksi, dan custom
+rule bisa memakai scaler KEDA apa pun, misalnya panjang antrean Service Bus. Hitungannya sederhana: 45 request bersamaan
+dengan target 10 menghasilkan ceil(45 ÷ 10) = 5 replica (ceil berarti pembulatan ke atas), dengan batas atas sesuai
+maksimum yang Anda tetapkan. Tetapi kelimanya tidak menyala sekaligus. Dari nol, platform naik ke 1, lalu ke 4, dan
+setelah itu bisa berlipat dua di setiap langkah, jadi aplikasi ini naik 1, 4, 5.
 
 Bayangkan kasir supermarket. Manajer membuka satu kasir untuk setiap sepuluh pembeli yang mengantre, paling banyak lima
 kasir. Saat toko sepi di tengah malam, semua kasir ditutup dan tidak ada yang digaji hanya untuk berdiri menunggu.
@@ -309,8 +319,19 @@ seisi rumah makan kacau.
 Dua fitur lain layak Anda kenal namanya. **Dapr** adalah sidecar opsional, yaitu proses pendamping yang berjalan di
 samping aplikasi Anda, yang memberi kode Anda API standar untuk panggilan antarlayanan, pengiriman pesan
 publish-subscribe, dan penyimpanan state, sehingga kode tidak terikat pada satu message broker tertentu. **Jobs**
-menjalankan container sampai selesai, baik sesuai permintaan, terjadwal, maupun saat event datang, sehingga menjadi
-pilihan kedua untuk impor harga malam hari.
+menjalankan container sampai selesai, baik sesuai permintaan, terjadwal, maupun saat event datang.
+
+Job terjadwal adalah rumah yang paling pas untuk impor harga malam hari: ia mulai sendiri, dan hanya ditagih selama
+berjalan. Ada satu jebakan: jadwalnya berupa ekspresi cron dalam waktu UTC. Untuk pukul 02.00 di Jakarta, Anda menulis
+`0 19 * * *`, karena itu pukul 19.00 UTC pada malam sebelumnya. Ibarat memasang jam weker yang tertinggal tujuh jam:
+supaya berbunyi pukul dua pagi di sini, jarumnya harus dipasang di pukul tujuh malam.
+
+Ada juga jalur cepatnya. **Container Apps Express**, yang tersedia untuk umum sejak September 2026, cukup diberi image
+Anda, lalu memberi Anda aplikasi HTTPS yang berjalan dalam hitungan detik, dan bangun dari nol dalam waktu jauh di bawah
+satu detik. Tarif per detik dan jatah gratisnya sama. Yang Anda korbankan adalah pilihan: saat tulisan ini dibuat
+(Desember 2026), Express belum punya pembagian trafik, custom domain, job, maupun system-assigned identity, dan ia
+meminta akun Microsoft Entra ID, bukan akun Microsoft pribadi. Toko online kita menampilkan versi baru ke 20% pembeli
+dulu, jadi ia tetap di environment standar. Untuk aplikasi web atau API yang sederhana, coba lihat Express lebih dulu.
 
 Pada plan Consumption, Anda membayar per detik untuk vCPU dan memori yang dipakai replica, ditambah biaya kecil per
 sejuta request. Setiap subscription mendapat jatah gratis bulanan (saat tulisan ini dibuat: 180.000 vCPU-detik,
@@ -329,7 +350,7 @@ Anda dapatkan, dan seberapa banyak platform yang harus Anda urus sendiri.
 | Penskalaan | Tidak ada bawaan; buat lebih banyak group | Otomatis berdasarkan HTTP, TCP, atau event, hingga nol | Autoscaler pod dan node yang Anda konfigurasi | Manual atau autoscale pada plan; tidak bisa menyusut hingga nol |
 | Yang Anda bayar | Per detik vCPU dan memori | Per detik pemakaian ditambah request (dengan jatah gratis), atau profil Dedicated | VM node, ditambah biaya pada tier Standard dan Premium | Instance plan, sibuk ataupun menganggur |
 | API Kubernetes | Tidak | Tidak | Ya | Tidak |
-| Paling cocok untuk | Job, uji cepat, build agent, kapasitas tambahan saat lonjakan | Microservice, API, worker berbasis event, aplikasi yang sering menganggur | Tim platform, Helm chart dan operator, kendali yang sangat detail | Aplikasi web klasik yang menginginkan deployment slot dan sign-in bawaan |
+| Paling cocok untuk | Job sekali jalan, uji cepat, build agent, kapasitas tambahan saat lonjakan | Microservice, API, worker berbasis event, job terjadwal, aplikasi yang sering menganggur | Tim platform, Helm chart dan operator, kendali yang sangat detail | Aplikasi web klasik yang menginginkan deployment slot dan sign-in bawaan |
 
 Bacalah tabel itu dari kiri ke kanan sebagai "makin banyak kendali, makin besar tanggung jawab". Mulailah dari layanan
 paling sederhana yang memenuhi kebutuhan. Untuk sebagian besar beban kerja container baru milik Nusantara Retail,
@@ -354,9 +375,10 @@ Inilah rencana yang Anda bawa kembali kepada Ibu Sari:
   maksimum yang diukur untuk promo 12.12. Environment uji memakai minimum nol agar hemat; production memakai minimum
   satu atau dua, menerima biaya idle yang kecil supaya pembeli pertama di pagi hari tidak pernah menunggu.
 - **Rilis yang lebih aman.** Multiple revision mode memungkinkan Dewi mengirim 20% pembeli ke versi baru, memantau
-  tingkat error-nya, lalu menaikkannya ke 100%, atau mengembalikannya ke 0% dalam hitungan detik.
-- **Impor harga malam hari.** Job Container Apps yang terjadwal, atau ACI dengan restart policy `Never`. Cara mana pun
-  yang dipilih, tagihannya hanya untuk sepuluh menit, bukan dua puluh empat jam.
+  tingkat error-nya, lalu menaikkannya ke 100%, atau mengembalikannya ke 0% dalam hitungan detik. Pembagian trafik ini
+  juga alasan toko online berjalan di environment standar, bukan di Express.
+- **Impor harga malam hari.** Job Container Apps terjadwal dengan ekspresi cron `0 19 * * *`, yaitu pukul 02.00 di
+  Jakarta. Tagihannya hanya untuk sepuluh menit, bukan dua puluh empat jam.
 - **Data tetap di luar.** Pesanan tetap di Azure SQL dan katalog di Cosmos DB; secret pindah ke Key Vault di Makan
   Siang 15. Container bisa diganti kapan saja tanpa kehilangan apa pun.
 
@@ -384,18 +406,20 @@ membawa image yang sama ke cluster Kubernetes yang lengkap.
 Yang perlu diperhatikan:
 
 - Image yang sama berpindah dari laptop Dewi ke registry, lalu ke dua layanan berbeda, tanpa berubah sedikit pun.
-- Penghitung replica bergerak 0 → 1 → 5 → 0 seiring pembeli datang dan pergi, dan request pertama yang menanggung
+- Penghitung replica bergerak 0 → 1 → 4 → 5 → 0 seiring pembeli datang dan pergi, dan request pertama yang menanggung
   cold start.
 - Pembagian 80/20 memerlukan dua revision yang aktif, sedangkan target port yang salah merusak semua revision sekaligus.
 
 ## ✅ Uji pemahaman (≈5 menit)
 
-1. Container impor harga milik seorang vendor berjalan sekitar sepuluh menit setiap malam, lalu berhenti. Layanan mana
-   yang paling sederhana dan cocok, dan pengaturan apa yang membuat tagihannya berhenti saat pekerjaan selesai?
+1. Container impor harga milik seorang vendor harus berjalan setiap malam pukul 02.00 waktu Jakarta. Ia bekerja sekitar
+   sepuluh menit, lalu berhenti. Layanan mana yang paling cocok, dan apa yang Anda tulis di jadwalnya?
    <details><summary>Lihat jawaban</summary>
 
-   Azure Container Instances dengan restart policy `Never` (job Container Apps yang terjadwal juga bisa) — *alasannya:*
-   ACI menagih per detik selama container group berjalan, jadi job sepuluh menit hanya dibayar sepuluh menit.
+   Job Container Apps terjadwal dengan ekspresi cron `0 19 * * *` — *alasannya:* jadwalnya memakai UTC, dan pukul 19.00
+   UTC sama dengan pukul 02.00 di Jakarta. Job itu mulai sendiri, berjalan sampai selesai, dan hanya ditagih selama
+   berjalan. Azure Container Instances dengan restart policy `Never` juga berhenti menagih saat pekerjaan selesai,
+   tetapi tidak punya timer: sesuatu yang lain, misalnya workflow Logic Apps, harus menyalakannya setiap malam.
 
    </details>
 2. Anda men-deploy sebuah container app dengan target port 80, tetapi web server di dalam image mendengarkan di port
@@ -412,8 +436,9 @@ Yang perlu diperhatikan:
    <details><summary>Lihat jawaban</summary>
 
    Biaya compute-nya nol — *alasannya:* tanpa request, revision menyusut hingga nol replica, dan pada plan Consumption
-   nol replica tidak dikenai biaya compute. Konsekuensinya adalah cold start beberapa detik bagi pembeli pertama setelah
-   masa sepi.
+   nol replica tidak dikenai biaya compute. Konsekuensinya adalah cold start: di environment standar, pembeli pertama
+   setelah masa sepi menunggu beberapa detik. (Express memangkasnya menjadi jauh di bawah satu detik, tetapi belum bisa
+   membagi trafik.)
 
    </details>
 4. Nusantara Retail ingin registry-nya hanya bisa dijangkau melalui private endpoint dan direplikasi ke region kedua.
@@ -442,9 +467,9 @@ Yang perlu diperhatikan:
   Premium untuk geo-replication dan private endpoint. Layanan menarik image dengan managed identity, dan admin user
   tetap nonaktif.
 - Azure Container Instances menjalankan container group dalam hitungan detik dengan tagihan per detik, tetapi tanpa
-  autoscaling atau load balancing; ideal untuk job dan uji cepat.
+  autoscaling, load balancing, atau timer; ideal untuk job sekali jalan dan uji cepat.
 - Azure Container Apps menambahkan environment, revision yang tidak bisa diubah, ingress HTTPS, scale rule hingga nol,
-  dan pembagian trafik, tanpa Kubernetes yang perlu Anda kelola. Pastikan target port-nya benar.
+  pembagian trafik, dan job terjadwal, tanpa Kubernetes yang perlu Anda kelola. Pastikan target port-nya benar.
 - Pilih platform paling ringan yang memenuhi kebutuhan: Container Instances, lalu Container Apps, lalu AKS untuk API
   Kubernetes yang lengkap; App Service bila yang Anda jalankan hanyalah sebuah situs web.
 
@@ -475,6 +500,8 @@ Inilah semua yang dibutuhkan Nusantara Retail agar berhenti berkata "di laptop s
 
 - [Microsoft Learn: Membandingkan Container Apps dengan opsi container Azure lainnya](https://learn.microsoft.com/azure/container-apps/compare-options) — panduan Microsoft sendiri tentang kapan memilih setiap layanan.
 - [Microsoft Learn: Mengatur aturan penskalaan di Azure Container Apps](https://learn.microsoft.com/azure/container-apps/scale-app) — semua jenis rule, nilai default-nya, dan cara keputusan penskalaan diambil.
+- [Microsoft Learn: Job di Azure Container Apps](https://learn.microsoft.com/azure/container-apps/jobs) — job manual, terjadwal, dan berbasis event, lengkap dengan contoh cron.
+- [Microsoft Learn: Ikhtisar Azure Container Apps express](https://learn.microsoft.com/azure/container-apps/express-overview) — apa saja yang sudah dan belum didukung Express, dan di region mana saja.
 - [Microsoft Learn: Fitur dan batasan SKU Azure Container Registry](https://learn.microsoft.com/azure/container-registry/container-registry-skus) — tabel tier terkini, batasannya, dan cara mengganti tier.
 - [Microsoft Learn: Apa itu Azure Container Instances?](https://learn.microsoft.com/azure/container-instances/container-instances-overview) — container group, Spot container dan confidential container, NGroups, serta virtual node.
 
@@ -482,4 +509,4 @@ Inilah semua yang dibutuhkan Nusantara Retail agar berhenti berkata "di laptop s
 
 ⬅️ [Makan Siang 12 · NoSQL dengan Azure Cosmos DB (Dasar)](../12-cosmos-db/README.id.md) · 🏠 [Beranda kursus](../../README.id.md) · [Makan Siang 14 · Serverless: Azure Functions, Logic Apps, dan Event Grid](../14-serverless/README.id.md) ➡️
 
-<sub>Terakhir divalidasi: Oktober 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
