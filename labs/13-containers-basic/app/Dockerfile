@@ -3,7 +3,7 @@
 #   az acr build --registry "$ACR_NAME" --image storefront:v1-built ./app
 #
 # The image starts from the same Microsoft sample the lab imports and adds one small
-# layer: a new default page title. Your layer sits on top of someone else's layers,
+# change: a new default page title. Your change sits on top of someone else's layers,
 # which is exactly how most real images are built.
 FROM mcr.microsoft.com/azuredocs/aks-helloworld:v1
 
