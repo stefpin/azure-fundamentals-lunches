@@ -9,11 +9,12 @@
 
 ## 🎯 What you'll build
 
-Nusantara Retail's storefront app server keeps the orders database password in plain text in
-`/etc/nusa/appsettings.json`. You will move that secret into **Azure Key Vault** (RBAC permission model), give the
-server a **system-assigned managed identity**, and prove — from inside the VM — that the identity is refused with
-**403** until you grant it **Key Vault Secrets User**, and then reads the secret with **200 OK**. Finally you remove the
-password from the file and review your **secure score** in Microsoft Defender for Cloud.
+Behind Nusantara Retail's archive report sits one small server, `vm-app-1`. It keeps the password of the order archive,
+a database with ten years of old orders, in plain text in `/etc/nusa/appsettings.json`. You will move that secret into
+**Azure Key Vault** (RBAC permission model), give the server a **system-assigned managed identity**, and prove — from
+inside the VM — that the identity is refused with **403** until you grant it **Key Vault Secrets User**, and then reads
+the secret with **200 OK**. Finally you remove the password from the file and review your **secure score** in Microsoft
+Defender for Cloud.
 
 ```mermaid
 flowchart LR
@@ -34,6 +35,8 @@ flowchart LR
   Administrator). See [Lab 01](../01-before-you-begin/README.md).
 - Sign in with a **user account** — the scripts look up your own object ID to give you a Key Vault role.
 - **Azure Cloud Shell (Bash)** — open [shell.azure.com](https://shell.azure.com). Nothing to install.
+  (On your own computer, use Azure CLI 2.90 or newer: older versions talk to Key Vault through API versions that retire
+  on 27 February 2027.)
 - Get the lab files and load the shared settings:
 
 ```bash
@@ -50,9 +53,10 @@ KV_NAME="kv-nusa-${SUFFIX}"
 bash setup.sh
 ```
 
-`setup.sh` creates a virtual network whose subnet has **no outbound internet access** and **no public IP** on the VM.
-So that the VM can still reach Key Vault, the subnet gets a **service endpoint** for `Microsoft.KeyVault`: traffic to
-Key Vault travels over the Azure backbone. You manage the VM only through **Run Command**, so no SSH port is open.
+`setup.sh` creates a virtual network with a **private subnet** (no outbound internet access) and a VM with **no public
+IP**. So that the VM can still reach what it needs, the subnet gets two **service endpoints**, which are free:
+`Microsoft.KeyVault` for the vault, and `Microsoft.Storage`, so that Run Command has a path to hand its output back.
+That traffic travels over the Azure backbone. You manage the VM only through **Run Command**, so no SSH port is open.
 
 > [!IMPORTANT]
 > Lab resources cost money while they exist (a small VM, its disk, a key vault). Finish with the **Clean up** section,
@@ -133,13 +137,13 @@ az role assignment create --assignee-object-id "$ME" --assignee-principal-type U
   --role "Key Vault Secrets Officer" --scope "$KV_ID" --output none
 ```
 
-Now store the orders connection string. Because the old password counts as leaked, generate a **new** one. (In real
+Now store the archive's connection string. Because the old password counts as leaked, generate a **new** one. (In real
 life you would change it in the database first; this lab has no real database.)
 
 ```bash
 NEW_PW="$(openssl rand -base64 18)"
 az keyvault secret set --vault-name "$KV_NAME" --name sql-connection \
-  --value "Server=tcp:sql-nusa-orders.database.windows.net,1433;Database=orders;User ID=storefront;Password=${NEW_PW};Encrypt=True;" \
+  --value "Server=tcp:sql-nusa-archive.database.windows.net,1433;Database=archive;User ID=archivereport;Password=${NEW_PW};Encrypt=True;" \
   --output none
 unset NEW_PW
 
@@ -244,7 +248,7 @@ done
 > **Prefer the portal?** Key vault › **Access control (IAM)** › **Add role assignment** › **Key Vault Secrets User** ›
 > Assign access to **Managed identity** › **Virtual machine** › `vm-app-1` › **Review + assign**.
 
-> ✅ **Checkpoint:** `RESULT: HTTP 200` and a masked value starting with `Server=tcp:sql-nusa-orders...`. The VM read the
+> ✅ **Checkpoint:** `RESULT: HTTP 200` and a masked value starting with `Server=tcp:sql-nusa-archiv...`. The VM read the
 > secret without any password of its own.
 
 ## Task 7 · Remove the password from the config file
@@ -258,10 +262,10 @@ az vm run-command invoke --resource-group "$RG" --name vm-app-1 \
   --query "value[0].message" --output tsv
 ```
 
-A real storefront would read the secret at start-up with an Azure SDK (`DefaultAzureCredential` uses the managed
+A real app would read the secret at start-up with an Azure SDK (`DefaultAzureCredential` uses the managed
 identity automatically), keep it in memory, and pick up a new version after a rotation.
 
-> ✅ **Checkpoint:** the new file has a `KeyVault` section with `VaultUri` and `OrdersConnectionSecretName`, and the last
+> ✅ **Checkpoint:** the new file has a `KeyVault` section with `VaultUri` and `ArchiveConnectionSecretName`, and the last
 > line says `RESULT: CONFIG CLEAN`.
 
 ## Task 8 · Review your secure score and recommendations
@@ -270,11 +274,14 @@ Defender for Cloud's free **foundational CSPM** assesses your subscription again
 benchmark.
 
 1. In the portal, open **Microsoft Defender for Cloud** › **Overview** and find the **secure score** tile.
+   This is the classic score. The Microsoft Defender portal shows a second, risk-based one, and the two are calculated
+   differently.
 2. Open **Recommendations**. Filter by your resource group `rg-lunch15-<suffix>` and open one recommendation for the
    VM or the key vault. Read the description, the affected resources and the remediation steps.
 3. Open **Environment settings** › your subscription › **Defender plans**. Notice that foundational CSPM is free and
    the workload protection plans (Servers, Storage, Key Vault…) are paid per resource. **Don't** turn paid plans on
-   for this lab.
+   for this lab. (If your subscription already manages its plans in the Microsoft Defender portal, this page is
+   view-only.)
 
 You can also read the score from the CLI:
 
@@ -347,6 +354,7 @@ its retention period.
 | `RESULT: HTTP 401` with `AKV10022: Invalid audience` | The token was requested for a different resource | Request `resource=https://vault.azure.net` (see Break it and fix it) |
 | `RESULT: NO TOKEN` and IMDS answered `Identity not found` | The VM has no managed identity yet, or it was assigned seconds ago | Do Task 4; wait a minute and retry |
 | `RESULT: HTTP 000` — "the VM could not reach the vault" | No network path: the service endpoint is missing, or you restricted the vault firewall | Run `bash setup.sh` again (it re-applies the service endpoint); if you changed the vault firewall, allow `snet-app` |
+| Run Command runs, but you get no output | The VM can't hand its output back: Microsoft's documentation asks for outbound HTTPS to Azure | Run `bash setup.sh` again (it re-applies both service endpoints), wait two minutes and retry. Still nothing? Give `snet-app` a NAT gateway for the rest of the lab: Task 5 of [Lab 08](../08-networking-basic/README.md) shows how. It costs money while it exists; `cleanup.sh` removes it with the resource group |
 | `(Conflict) Run command extension execution is in progress` | Another Run Command is still running on the VM | Wait until it finishes, then retry — one script at a time |
 | `az ad signed-in-user show` fails | Cloud Shell is signed in with a service principal or managed identity, not a user | Run `az login` with your user account |
 | Defender for Cloud shows no recommendations for the lab resources | Assessments run on a schedule | Come back later — see the note in Task 8 |
@@ -354,7 +362,7 @@ its retention period.
 ## 🚀 Stretch goals
 
 - **Secret hygiene:** give the secret an expiry date and a content type:
-  `az keyvault secret set-attributes --vault-name "$KV_NAME" --name sql-connection --expires 2027-01-31T00:00:00Z --content-type "text/plain"`.
+  `az keyvault secret set-attributes --vault-name "$KV_NAME" --name sql-connection --expires "$(date -u -d '+90 days' +%Y-%m-%dT%H:%M:%SZ)" --content-type "text/plain"`.
   Then rotate it by setting a new value and list the versions with `az keyvault secret list-versions`.
 - **Lock the network:** deny public access and allow only the app subnet:
   `az keyvault network-rule add --resource-group "$RG" --name "$KV_NAME" --vnet-name vnet-nusa-app --subnet snet-app`,
@@ -390,4 +398,4 @@ Then run `bash verify.sh`. Stuck? Peek at `solution.sh` or switch to Guided mode
 
 ⬅️ [Lunch 15 reading](../../lunches/15-security-essentials/README.md) · 🏠 [All labs](../README.md) · 🏠 [Course home](../../README.md)
 
-<sub>Last validated: October 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
