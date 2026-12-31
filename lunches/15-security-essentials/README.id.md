@@ -2,6 +2,8 @@
 
 🇬🇧 [Read in English](README.md)
 
+▶️ **Video pelajaran:** [Tonton Makan Siang 15 di YouTube (20 menit)](https://youtu.be/jrbwzW8-0uk) · juga dalam [bahasa Inggris](https://youtu.be/yYkP6i4ZJk4)
+
 > **Jalur:** Bulan inti · **Level:** Dasar · **Bagian 4:** Keamanan, operasional, dan tata kelola
 > **Waktu:** 60 menit · **Makan siang prasyarat:** 04, 05, 06 (08 membantu)
 > **Area keterampilan AZ-900:** Menjelaskan arsitektur dan layanan Azure
@@ -32,11 +34,15 @@ Setelah makan siang ini, Anda akan mampu:
 
 ## 🏪 Sementara itu di Nusantara Retail
 
-Rizky, sang kontraktor, butuh bantuan rekannya untuk memperbaiki sebuah bug di toko online. Ia pun mengompres folder
-proyek menjadi file zip dan mengirimkannya lewat aplikasi chat. Dewi menyadari masalahnya semenit terlambat: file zip itu
-berisi `appsettings.json`, dan di dalamnya tertulis kata sandi database pesanan dalam teks biasa, tanpa disamarkan
-sedikit pun. Lebih parah lagi, file yang sama sudah dua tahun tersimpan di repositori Git, dan kata sandi yang sama
-dipakai di tiga server.
+Sejak Makan Siang 11, database pesanan tidak lagi menerima kata sandi sama sekali. Satu sudut toko masih memakai cara
+lama: **arsip pesanan**, sebuah database berisi pesanan lama selama sepuluh tahun, lengkap dengan nama dan alamat. Arsip
+itu pindah ke Azure apa adanya, termasuk kata sandinya, dan tiga server kecil masih masuk dengan kata sandi itu.
+
+Rizky, sang kontraktor, butuh bantuan rekannya untuk memperbaiki sebuah bug di laporan arsip. Ia pun mengompres folder
+proyek menjadi file zip dan mengirimkannya lewat aplikasi chat. Dewi menyadari masalahnya semenit terlambat: file zip
+itu berisi `appsettings.json`, dan di dalamnya tertulis kata sandi arsip pesanan dalam teks biasa, tanpa disamarkan
+sedikit pun. Lebih parah lagi, file yang sama sudah dua tahun tersimpan di repositori Git. Dan dari tiga server yang
+memakai kata sandi itu, Dewi hanya bisa menyebutkan dua.
 
 Ibu Sari langsung mengadakan rapat singkat. "Siapa lagi yang memegang kata sandi ini? Dan bagaimana kita bisa tahu?"
 Pak Budi mengingatkan bahwa firewall di kantor pusat sudah memblokir para penyerang. Anda tidak begitu yakin satu tembok
@@ -62,8 +68,8 @@ terkunci, lalu brankas di dalam kamar untuk perhiasan dan sertifikat tanah. Mali
 memanjat pagar, membobol pintu, lalu membongkar brankas, dan setiap langkah memberi tetangga kesempatan untuk melihat
 dan berteriak. Tidak ada lapisan yang sempurna; kekuatannya ada pada tumpukannya.
 
-Kisi-kisi keterampilan AZ-900 menggambarkan tujuh lapisan, dari luar ke dalam. Bayangkan sebuah bawang dengan data Anda
-di bagian intinya:
+Materi pelatihan AZ-900 dari Microsoft menggambarkan tujuh lapisan, dari luar ke dalam. Bayangkan sebuah bawang dengan
+data Anda di bagian intinya:
 
 ```mermaid
 flowchart TB
@@ -113,7 +119,8 @@ sesuatu di dalam jaringan perusahaan otomatis bisa dipercaya, dan bertumpu pada 
   jaringan menjadi beberapa segmen, enkripsi data, jauhkan secret dari jangkauan, dan awasi log.
 
 Firewall Pak Budi adalah kontrol di lapisan perimeter. Firewall itu berguna, tetapi tidak berdaya menghadapi kata sandi
-yang terselip di dalam file zip. Itu masalah identitas dan aplikasi, sehingga butuh kontrol di lapisan-lapisan tersebut.
+yang terselip di dalam file zip. Itu ibarat kunci rumah di bawah keset: masalah identitas dan aplikasi, sehingga butuh
+kontrol di lapisan-lapisan tersebut.
 
 ### 2. Microsoft Defender for Cloud: pelatih sekaligus penjaga
 
@@ -135,9 +142,10 @@ Setiap subscription Azure dapat memakai **foundational CSPM** tanpa biaya. Fitur
 yang gagal menjadi sebuah **recommendation** (rekomendasi) lengkap dengan langkah perbaikannya (sering kali ada tombol
 *Fix*), lalu merangkum hasilnya menjadi **secure score**: sebuah persentase yang makin tinggi berarti makin sedikit
 risiko yang teridentifikasi. Defender for Cloud menghitung ulang setiap kontrol keamanan kira-kira setiap delapan jam,
-jadi perbaikan Anda tidak langsung menaikkan skor. Pada saat tulisan ini dibuat, ada dua tampilan skor: secure score
-klasik di Azure portal, dan Cloud Secure Score yang lebih baru dan berbasis risiko di portal Microsoft Defender, yang
-menimbang seberapa terbuka dan seberapa kritis setiap aset.
+jadi perbaikan Anda tidak langsung menaikkan skor. Pada saat tulisan ini dibuat, ada dua skor dengan cara hitung yang
+berbeda: **secure score klasik** di Azure portal, dan **Cloud Secure Score** yang lebih baru dan berbasis risiko di
+portal Microsoft Defender, yang melihat berapa banyak rekomendasi yang masih terbuka, seberapa berisiko, dan seberapa
+kritis setiap aset. Jangan membandingkan angka yang satu dengan yang lain.
 
 | | Foundational CSPM | Defender CSPM | Paket perlindungan workload |
 |---|---|---|---|
@@ -151,18 +159,19 @@ menimbang seberapa terbuka dan seberapa kritis setiap aset.
 > lab, cukup lihat halaman paket, tetapi biarkan paket berbayar tetap nonaktif. Untuk produksi, buat perkiraan dulu
 > dengan pricing calculator (*kalkulator harga*), lalu aktifkan paket hanya untuk workload yang benar-benar Anda jalankan.
 
-Rekomendasi dikelompokkan ke dalam **security control** (kontrol keamanan) dengan nama seperti *Enable MFA*, *Secure
-management ports*, *Apply system updates*, dan *Encrypt data in transit*. Sebuah resource baru dianggap sehat untuk
-suatu kontrol jika lolos dari *setiap* rekomendasi di kontrol tersebut. Jadi, memperbaiki separuh temuan pada sebuah VM
-tidak menghasilkan poin apa pun, sedangkan memperbaiki akar masalahnya untuk semua resource (misalnya dengan policy yang
-memblokir IP publik pada server aplikasi) memberi Anda poin satu kontrol penuh. Setiap rekomendasi menampilkan resource
-yang terdampak, risikonya, serta langkah perbaikan atau Azure Policy yang memperbaikinya dalam skala besar (Makan Siang
-18).
+Skor klasik mengelompokkan rekomendasi ke dalam **security control** (kontrol keamanan) dengan nama seperti *Enable
+MFA*, *Secure management ports*, *Apply system updates*, dan *Encrypt data in transit*. Sebuah resource baru dianggap
+sehat untuk suatu kontrol jika lolos dari *setiap* rekomendasi di kontrol tersebut. Jadi, di skor ini, memperbaiki
+separuh temuan pada sebuah VM tidak menghasilkan poin apa pun, sedangkan memperbaiki semuanya di setiap resource memberi
+Anda poin satu kontrol penuh. Setelah itu, jaga agar tetap begitu: policy yang memblokir IP publik pada server aplikasi
+(Makan Siang 18) mencegah temuan yang sama muncul lagi. Setiap rekomendasi menampilkan resource yang terdampak,
+risikonya, serta langkah perbaikan atau Azure Policy yang memperbaikinya dalam skala besar.
 
 Perlakukan secure score sebagai daftar pekerjaan yang diurutkan berdasarkan dampak, bukan nilai rapor yang harus
 dikejar, dan gunakan trennya untuk menunjukkan kepada Ibu Sari bahwa toko makin aman dari bulan ke bulan. Defender for
-Cloud juga sedang pindah ke portal Microsoft Defender, berdampingan dengan Microsoft Sentinel, agar tim keamanan dapat
-bekerja di satu tempat.
+Cloud kini juga hadir di portal Microsoft Defender, berdampingan dengan Microsoft Sentinel, agar tim keamanan dapat
+bekerja di satu tempat; mengaktifkan dan menonaktifkan paket di sana masih dalam public preview saat tulisan ini dibuat
+(Desember 2026).
 
 ### 3. Azure Key Vault: satu brankas untuk secret, key, dan sertifikat
 
@@ -175,15 +184,21 @@ time) alih-alih membawanya ke mana-mana. Sebuah vault menyimpan tiga jenis objek
 
 | Objek | Apa itu | Contoh di Nusantara Retail | Perlu diketahui |
 |---|---|---|---|
-| **Secret** | String pendek apa pun yang sensitif; pemanggil yang berwenang menerima kembali nilainya | Connection string database pesanan, API key milik payment gateway | Setiap pembaruan membuat versi baru; tetapkan tanggal kedaluwarsa |
+| **Secret** | String pendek apa pun yang sensitif; pemanggil yang berwenang menerima kembali nilainya | Connection string arsip pesanan, API key milik payment gateway | Setiap pembaruan membuat versi baru; tetapkan tanggal kedaluwarsa |
 | **Key** | Kunci kriptografi untuk enkripsi/dekripsi, menandatangani/memverifikasi, membungkus/membuka bungkus (wrap/unwrap) | Customer-managed key yang mengenkripsi storage account untuk faktur | Private key tidak pernah keluar dari vault; Anda meminta Key Vault yang menjalankan operasinya |
 | **Certificate** | Sertifikat X.509 (format standar sertifikat digital) beserta kebijakan dan siklus hidupnya | Sertifikat TLS untuk domain toko online | Key Vault dapat memperbarui sertifikat dari penerbit (issuer) yang terintegrasi dan memberi peringatan sebelum kedaluwarsa |
 
 Vault tersedia dalam dua tingkatan: **Standard** untuk key yang dilindungi perangkat lunak, dan **Premium**, yang
 menambahkan key yang dilindungi hardware security module (HSM), yaitu perangkat keras khusus yang tahan bongkar untuk
 menyimpan dan memakai kunci kriptografi. Untuk HSM khusus yang hanya dipakai satu tenant (satu organisasi pelanggan),
-ada layanan terpisah, Azure Key Vault Managed HSM. Microsoft merekomendasikan **satu vault per aplikasi per lingkungan**,
-misalnya `kv-nusa-prod` dan `kv-nusa-dev`, supaya kebocoran di lingkungan pengembangan tidak pernah membuka produksi.
+ada layanan terpisah, Azure Key Vault Managed HSM. Membuat vault tidak dikenai biaya: dengan harga resmi, 10.000 operasi
+pada secret berharga US$0,03 (Desember 2026). Microsoft merekomendasikan **satu vault per aplikasi, region, dan
+lingkungan**, misalnya `kv-nusa-prod` dan `kv-nusa-dev`, supaya kebocoran di lingkungan pengembangan tidak pernah
+membuka produksi.
+
+Sertifikat makin layak diotomatiskan. Sejak Maret 2026, sertifikat TLS publik hanya boleh berlaku paling lama 200 hari;
+mulai 15 Maret 2027 menjadi 100 hari, dan mulai 15 Maret 2029 tinggal 47 hari. Tidak ada yang mau mengerjakannya dengan
+tangan, dan Key Vault bisa memperbarui sertifikat untuk Anda jika penerbitnya terintegrasi (DigiCert atau GlobalSign).
 
 **Dua bidang, dua jenis izin.** Seperti setiap resource Azure, sebuah vault memiliki **control plane** atau bidang
 kontrol (membuat, mengonfigurasi, dan menghapus vault melalui Azure Resource Manager) dan **data plane** atau bidang
@@ -212,10 +227,13 @@ Owner tetap pendek.
 permintaan tetap membutuhkan identitas dan peran yang valid. Untuk produksi, tutup public endpoint (*titik akhir
 publik*) dengan firewall vault dan izinkan hanya virtual network tertentu, atau akses vault melalui private endpoint
 (Makan Siang 24 dan 25). Lalu kirim log audit vault ke Log Analytics workspace (ruang kerja untuk menyimpan dan
-menelusuri log) dengan sebuah diagnostic setting, sehingga pertanyaan "siapa yang membaca kata sandi database pesanan
-Selasa lalu?" punya jawaban (Makan Siang 16). Beri setiap secret tanggal kedaluwarsa, dan rotasikan (ganti secara
-berkala) dengan menambahkan versi baru: aplikasi yang membaca "versi terbaru" akan memakainya tanpa perubahan kode. App
-Service bahkan dapat mengambilkan nilai dari Key Vault reference di app settings untuk Anda (Makan Siang 10).
+menelusuri log) dengan sebuah diagnostic setting, sehingga pertanyaan "siapa yang membaca kata sandi arsip Selasa lalu?"
+punya jawaban (Makan Siang 16). Beri setiap secret tanggal kedaluwarsa, dan rotasikan (ganti secara berkala) dalam dua
+langkah: ganti kata sandinya di sumbernya, lalu simpan nilai barunya sebagai versi baru di vault. Aplikasi yang membaca
+"versi terbaru" akan memakainya tanpa perubahan kode, tetapi tidak pada detik yang sama: aplikasi yang menyimpan
+nilainya di memori harus membacanya lagi. App Service bahkan dapat mengambilkan nilai dari Key Vault reference di app
+settings untuk Anda (Makan Siang 10); nilainya disegarkan dalam 24 jam, atau langsung ketika Anda mengubah konfigurasi
+aplikasinya.
 
 **Soft delete dan purge protection.** Menghapus vault atau secret bukanlah akhir cerita. **Soft delete** (hapus
 sementara) aktif di setiap vault baru dan tidak dapat dimatikan: vault dan objek yang dihapus tetap dapat dipulihkan
@@ -225,6 +243,10 @@ bersifat opsional: sekali diaktifkan, fitur ini tidak dapat dinonaktifkan lagi, 
 bisa melakukan purge sebelum masa retensi lewat. Banyak layanan yang mengenkripsi data dengan kunci milik Anda sendiri
 mewajibkannya. Mudahnya, soft delete mirip Recycle Bin di laptop; purge protection membuat Recycle Bin itu mustahil
 dikosongkan sebelum waktunya.
+
+Satu hal mudah terlewat: vault yang dipulihkan kembali lengkap dengan secret-nya, tetapi **tanpa** role assignment-nya.
+Catat dulu sebelum menghapus vault, lalu berikan lagi setelah vault dipulihkan. Sampai saat itu, setiap aplikasi
+mendapat HTTP 403.
 
 > [!IMPORTANT]
 > Purge protection adalah pintu satu arah. Aktifkan untuk vault produksi, terutama vault yang menyimpan kunci enkripsi.
@@ -270,7 +292,7 @@ Anda tidak terdaftar (403).
 ```mermaid
 sequenceDiagram
   autonumber
-  participant App as Aplikasi toko online di vm-app-1
+  participant App as Laporan arsip di vm-app-1
   participant IMDS as IMDS 169.254.169.254
   participant Entra as Microsoft Entra ID
   participant KV as Key Vault kv-nusa-prod
@@ -295,15 +317,17 @@ sequenceDiagram
 > lambat dan bisa menabrak batas layanan.
 
 Ingat di mana batas kepercayaan berada: kode **apa pun** yang berjalan di VM dapat meminta token milik VM itu ke IMDS.
-Managed identity membuktikan "permintaan ini berasal dari vm-app-1", bukan "permintaan ini berasal dari proses aplikasi
-toko online". Karena itu, jaga agar peran setiap identitas tetap kecil, jangan memakai satu VM bersama-sama untuk
-aplikasi yang tidak saling terkait, dan lindungi VM itu sendiri (lapisan 5) secermat Anda melindungi vault.
+Managed identity membuktikan "permintaan ini berasal dari vm-app-1", bukan "permintaan ini berasal dari proses laporan
+arsip". Karena itu, jaga agar peran setiap identitas tetap kecil, jangan memakai satu VM bersama-sama untuk aplikasi
+yang tidak saling terkait, dan lindungi VM itu sendiri (lapisan 5) secermat Anda melindungi vault. Metadata Security
+Protocol dari Azure bisa membatasi proses mana yang boleh meminta; fitur ini tidak menyala kecuali Anda mengaktifkannya.
 
 Secret terbaik adalah tidak ada secret sama sekali. Azure SQL, Azure Storage, dan banyak layanan lain menerima token
-Entra ID secara langsung, sehingga managed identity milik toko online bisa masuk ke database pesanan tanpa kata sandi
-di mana pun (Makan Siang 11). Key Vault pun cukup menyimpan hal yang benar-benar harus tetap rahasia, seperti API key
-dari penyedia layanan pembayaran. Azure SDK (pustaka pemrograman resmi untuk Azure) menyembunyikan proses pertukaran
-token di balik `DefaultAzureCredential`; Makan Siang 22 membahasnya lebih dalam.
+Entra ID secara langsung, sehingga managed identity bisa masuk ke sebuah database tanpa kata sandi di mana pun. Toko
+online dan database pesanan sudah bekerja begitu (Makan Siang 11), dan arsip pesanan bisa menyusul. Key Vault pun cukup
+menyimpan hal yang benar-benar harus tetap rahasia, seperti API key dari penyedia layanan pembayaran. Azure SDK (pustaka
+pemrograman resmi untuk Azure) menyembunyikan proses pertukaran token di balik `DefaultAzureCredential`; Makan Siang 22
+membahasnya lebih dalam.
 
 ### 5. Enkripsi, perlindungan di tepi jaringan, dan pusat operasi keamanan
 
@@ -314,7 +338,8 @@ dikelola platform) tanpa pengaturan apa pun. Ketika regulator, atau Ibu Sari, me
 (enkripsi amplop): sebuah key di vault Anda membungkus kunci-kunci yang mengenkripsi data, sehingga menonaktifkan key
 Anda membuat data tidak dapat dibaca. Untuk VM, gunakan **encryption at host**, yang juga melindungi disk sementara dan
 cache; Azure Disk Encryption yang lebih lama dijadwalkan pensiun pada 15 September 2028, jadi jangan memulai proyek baru
-dengannya.
+dengannya. Pahami apa yang dilindunginya: disk yang dicuri atau file database yang disalin. Enkripsi ini tidak
+menghentikan orang yang masuk dengan kata sandi yang valid, dan file hasil *ekspor* sebuah database tidak terenkripsi.
 
 **Enkripsi saat data dikirim (encryption in transit)** berarti TLS (Transport Layer Security, protokol pengaman
 koneksi yang juga dipakai HTTPS) di setiap koneksi: aplikasi web yang hanya menerima HTTPS, versi TLS minimum pada
@@ -353,19 +378,21 @@ Inilah rencana yang Anda bawa kembali kepada Ibu Sari, lapis demi lapis:
   memiliki IP publik; admin memakai Run Command (menjalankan skrip di VM tanpa login) atau Bastion (akses SSH/RDP
   lewat browser). WAF di depan toko online menyusul kemudian.
 - **Aplikasi:** satu vault per lingkungan, `kv-nusa-prod` dan `kv-nusa-dev`, dengan RBAC permission model dan purge
-  protection aktif di produksi. Aplikasi toko online membaca secret-nya melalui system-assigned managed identity yang
+  protection aktif di produksi. Laporan arsip membaca kata sandinya melalui system-assigned managed identity yang
   memegang **Key Vault Secrets User** hanya di vault-nya sendiri. Dewi memegang Secrets Officer di vault dev.
-- **Data:** encryption at rest tetap aktif, dan database pesanan beralih ke autentikasi khusus Entra (Entra-only
-  authentication) (Makan Siang 11).
+- **Data:** encryption at rest tetap aktif. Setelah ketiga server masuk dengan identitasnya masing-masing, arsip pesanan
+  menyusul database pesanan ke autentikasi khusus Entra (Entra-only authentication, Makan Siang 11), dan kata sandinya
+  bisa dibuang untuk selamanya.
 - **Postur keamanan:** foundational CSPM aktif. Tim meninjau rekomendasi teratas setiap Senin dan melaporkan secure
   score setiap bulan; paket berbayar menyusul kemudian, dimulai dari server produksi.
 
 Lalu, bagaimana dengan kata sandi yang bocor? Ganti dulu di database, baru simpan nilai barunya hanya di Key Vault.
-Secret yang pernah masuk ke Git harus dianggap sudah menjadi milik publik.
+Secret yang pernah masuk ke Git harus dianggap sudah menjadi milik publik. Lakukan pada sore yang tenang dan perhatikan
+apa yang berhenti bekerja: begitulah cara menemukan server yang ketiga.
 
 > [!NOTE]
 > **Renungkan sejenak:** bulan depan laptop Rizky, yang masih menyimpan file zip lama itu, dicuri. Setelah perubahan
-> hari ini, lapisan mana saja yang masih melindungi database pesanan, dan mengapa kata sandi di dalam zip itu kini tidak
+> hari ini, lapisan mana saja yang masih melindungi arsip pesanan, dan mengapa kata sandi di dalam zip itu kini tidak
 > ada harganya?
 
 Di makan siang berikutnya, Anda akan belajar mengawasi semua ini dengan Azure Monitor. Makan Siang 22, 24, 25, dan 27
@@ -399,7 +426,7 @@ Yang perlu diperhatikan:
    sebesar apa pun kewenangan Anda di control plane.
 
    </details>
-2. Aplikasi toko online di sebuah VM harus membaca satu connection string. Opsi A: simpan client secret milik sebuah
+2. Laporan arsip di sebuah VM harus membaca satu connection string. Opsi A: simpan client secret milik sebuah
    service principal di environment variable. Opsi B: aktifkan system-assigned managed identity dan berikan peran Key
    Vault Secrets User di vault tersebut. Mana yang Anda pilih?
    <details><summary>Lihat jawaban</summary>
@@ -422,8 +449,8 @@ Yang perlu diperhatikan:
    <details><summary>Lihat jawaban</summary>
 
    Purge ditolak dan namanya tetap dicadangkan, tetapi vault dapat dipulihkan dengan `az keyvault recover`, lengkap
-   dengan secret-nya. *alasannya:* dengan purge protection aktif, tidak seorang pun bisa menghapus vault secara permanen
-   sebelum masa retensinya berakhir.
+   dengan secret-nya. Role assignment di vault itu tidak ikut kembali, jadi berikan lagi. *alasannya:* dengan purge
+   protection aktif, tidak seorang pun bisa menghapus vault secara permanen sebelum masa retensinya berakhir.
 
    </details>
 5. Aplikasi A di sebuah VM mendapat HTTP 401 `AKV10022: Invalid audience` dari Key Vault. Aplikasi B di VM lain mendapat
@@ -443,8 +470,8 @@ Yang perlu diperhatikan:
   eksplisit, hak akses minimum (least privilege), dan anggapan sudah kebobolan (assume breach).
 - Foundational CSPM di Defender for Cloud gratis dan memberikan rekomendasi serta secure score; Defender CSPM dan paket
   perlindungan workload menambahkan prioritas risiko dan deteksi ancaman dengan biaya tambahan.
-- Key Vault menyimpan secret, key, dan sertifikat. Gunakan satu vault per aplikasi per lingkungan, RBAC permission
-  model, dan purge protection di produksi. Soft delete selalu aktif.
+- Key Vault menyimpan secret, key, dan sertifikat. Gunakan satu vault per aplikasi, region, dan lingkungan, RBAC
+  permission model, dan purge protection di produksi. Soft delete selalu aktif.
 - Owner tidak cukup untuk membaca secret: aplikasi butuh **Key Vault Secrets User**, sedangkan orang yang mengelola
   secret butuh **Key Vault Secrets Officer**.
 - Managed identity mendapatkan token dari IMDS, sehingga kode tidak menyimpan kredensial apa pun, dan dengan autentikasi
@@ -463,7 +490,7 @@ Yang perlu diperhatikan:
 
 ## 🔬 Lab Anda: Keluarkan kata sandi dari file konfigurasi
 
-`setup.sh` membangun server aplikasi Nusantara Retail persis seperti kondisinya hari ini: sebuah VM Linux kecil tanpa IP
+`setup.sh` membangun server laporan arsip persis seperti kondisinya hari ini: sebuah VM Linux kecil tanpa IP
 publik, dengan kata sandi database yang tersimpan di file konfigurasi. Anda akan membuat key vault dengan RBAC
 permission model, menyimpan connection string yang baru, mengaktifkan managed identity milik VM, lalu menyaksikan
 permintaan pertamanya gagal dengan 403. Setelah itu Anda memberikan peran **Key Vault Secrets User**, berhasil membaca
@@ -483,4 +510,4 @@ secret dari dalam VM, menghapus kata sandi dari file, dan meninjau secure score 
 
 ⬅️ [Makan Siang 14 · Serverless: Azure Functions, Logic Apps, dan Event Grid](../14-serverless/README.id.md) · 🏠 [Beranda kursus](../../README.id.md) · [Makan Siang 16 · Pemantauan (Dasar): Azure Monitor, Alert, Service Health, dan Advisor](../16-monitoring-basic/README.id.md) ➡️
 
-<sub>Terakhir divalidasi: Oktober 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Menemukan informasi yang sudah usang? [Buka issue](../../CONTRIBUTING.md).</sub>
