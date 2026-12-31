@@ -29,7 +29,7 @@ or keep it as a maintenance log.
 | 11 | Whether Cloud Shell needs `az login --use-device-code` before `azsql` gets a token; sqlcmd flavour in Cloud Shell (`-G` with a token file); `iconv` availability; `useFreeLimit` and `autoPauseDelay` as shown for a free-tier database |
 | 12 | Whether Cloud Shell needs `az login --use-device-code` before the scripts get a token for Cosmos DB; RU charge of a strong read; the RU receipt and the query-metrics header through `response_hook` in the Python SDK |
 | 13 | `--registry-identity system` grants AcrPull; `az containerapp ingress update --target-port`; whether `--logs-destination log-analytics` creates the workspace; how the replica count climbs (1, 4, 5) |
-| 14 | `az logic workflow create --definition` file format; Flex Consumption plan name in output (`Flex`/`FC1`); `__queueServiceUri` setting and queue role |
+| 14 | whether `setup.sh` registers `Microsoft.App` in a new subscription; `az logic workflow create --definition` file format; Flex Consumption plan name in output (`Flex`/`FC1`); `__queueServiceUri` setting and queue role |
 | 15 | Run Command output from a private-subnet VM; Key Vault reached through the service endpoint; `az security secure-scores` output; `purgeProtectionEnabled` field |
 | 16 | Activity-log alert condition `status=Succeeded`; Service Health alert creation |
 | 17 | Recovery Services vault JSON fields (security settings, job phases, recovery-point time); attaching a restored Trusted Launch OS disk as a data disk; soft-delete refusal text |
