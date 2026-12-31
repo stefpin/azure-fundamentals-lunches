@@ -45,19 +45,20 @@ source ../common/config.sh
 source lab.env
 ```
 
-- Create the starting point — takes about 2 minutes:
+- Create the starting point — takes about 2 minutes, a little longer the first time:
 
 ```bash
 bash setup.sh
 ```
 
-`setup.sh` first checks that your region offers the **Flex Consumption** plan, because not every region does. Southeast
-Asia, the course default, offered it at the time of writing. If you use Indonesia Central or another region that isn't
-on the list, the script stops and shows regions that are; choose one (for example `export LOCATION=eastasia`), source
-both files again and re-run `setup.sh`. There is no fallback to the older Consumption plan: it's a legacy plan, and its
-Linux version, the only one that runs Python, is being retired. It then creates the resource group, a storage account
-with an empty queue called `orders`, a Log Analytics workspace for Application Insights, and installs the Azure CLI
-`logic` extension.
+`setup.sh` first registers the Azure services that this lab uses, a one-time step per subscription. (Flex Consumption
+asks for `Microsoft.App`, even without a virtual network.) Then it checks that your region offers the **Flex
+Consumption** plan, because not every region does. Southeast Asia, the course default, offered it at the time of
+writing. If you use Indonesia Central or another region that isn't on the list, the script stops and shows regions that
+are; choose one (for example `export LOCATION=eastasia`), source both files again and re-run `setup.sh`. There is no
+fallback to the older Consumption plan: it's a legacy plan, and its Linux version, the only one that runs Python, is
+being retired. It then creates the resource group, a storage account with an empty queue called `orders`, a Log
+Analytics workspace for Application Insights, and installs the Azure CLI `logic` extension.
 
 > [!IMPORTANT]
 > Everything here stays close to free: Flex Consumption bills only while functions run (with a monthly free grant),
@@ -113,7 +114,8 @@ az functionapp create \
 ```
 
 `--instance-memory 2048` picks the default instance size (512 MB and 4,096 MB are the other choices).
-`--maximum-instance-count 10` caps how far the app can scale out, which protects your budget and anything downstream.
+`--maximum-instance-count 10` caps how far the app can scale out, which protects your budget and anything downstream. It
+also keeps you inside the smaller quota of an Azure Free Trial subscription, 15 cores per region for Flex Consumption.
 There are no always-ready instances, so the app scales to zero when idle and you pay only while it runs.
 
 Look at the settings the CLI wrote:
@@ -264,8 +266,8 @@ az rest --method get --url "https://management.azure.com${LOGIC_ID}/runs?api-ver
 > *Recurrence* (15 minutes), then *HTTP* (POST, the URL, the two headers and the JSON body).
 
 > [!NOTE]
-> The `az logic` extension is marked experimental by Microsoft. If `az logic workflow create` misbehaves, create the
-> workflow in the portal designer as described in the tip; `verify.sh` doesn't care how you built it.
+> `az logic` is an extension of the Azure CLI. If `az logic workflow create` misbehaves, create the workflow in the
+> portal designer as described in the tip; `verify.sh` doesn't care how you built it.
 
 > ✅ **Checkpoint:** the state is `Enabled`, the latest run says `Succeeded`, and peeking at the queue (Task 5) shows a
 > message whose `orderId` starts with `HB-`.
@@ -341,6 +343,8 @@ function key, are removed too. Deletion continues in the background for a few mi
 |---|---|---|
 | `setup.sh` says Flex Consumption isn't offered in your region | Not every region has the Flex Consumption plan | `export LOCATION=<a listed region>`, source both files again, run `setup.sh` |
 | `The storage account named stnusaorders… is already taken.` | Storage account names are global | `export LAB14_ST="stnusaorders${SUFFIX}2"`, `source lab.env`, run `setup.sh` |
+| `az functionapp create` complains about `Microsoft.App` or a missing registration | The service isn't registered in your subscription yet | Run `setup.sh` again; it needs Contributor or Owner on the subscription |
+| `ServerFarmCreationNotAllowed` in Task 2 | Some new subscriptions may not create hosting plans yet | Open a support request in the portal (*Help + support*); no script can lift this limit |
 | `az functionapp create` fails because the function app name is taken | Function app names are global too | `export LAB14_FUNC="func-nusa-${SUFFIX}2"`, `source lab.env`, repeat Task 2 |
 | `HTTP 500` right after Task 3 | The new role assignment isn't effective yet | Wait 2–5 minutes and retry |
 | `HTTP 401` | The `x-functions-key` header is missing or holds an old key | Re-run the `FUNC_KEY=$(...)` line from Task 5 |
@@ -390,4 +394,4 @@ Then run `bash verify.sh`. Stuck? Peek at `solution.sh` or switch to Guided mode
 
 ⬅️ [Lunch 14 reading](../../lunches/14-serverless/README.md) · 🏠 [All labs](../README.md) · 🏠 [Course home](../../README.md)
 
-<sub>Last validated: October 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Something broken? [Report a lab problem](../../CONTRIBUTING.md).</sub>
