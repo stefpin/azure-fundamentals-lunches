@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Lab 14 · setup.sh — creates the starting point (about 2 minutes):
+# Lab 14 · setup.sh — creates the starting point (about 2 minutes, a little longer the first time):
+#   * registers the resource providers this lab uses (one-time step per subscription)
 #   * checks that your region offers the Flex Consumption plan
 #   * resource group rg-lunch14-<suffix>
 #   * storage account stnusaorders<suffix> with the queue "orders"
@@ -14,6 +15,19 @@ LAB_DIR="$(cd "$(dirname "$0")" && pwd)"
 source "${LAB_DIR}/../common/config.sh"
 source "${LAB_DIR}/lab.env"
 require_az
+
+banner "Resource providers (one-time step per subscription)"
+for ns in Microsoft.Web Microsoft.App Microsoft.Storage Microsoft.OperationalInsights Microsoft.Insights Microsoft.Logic; do
+  if [[ "$(az_q provider show --namespace "$ns" --query registrationState)" == "Registered" ]]; then
+    info "${ns} is registered."
+  else
+    info "Registering ${ns} (this can take a minute or two)..."
+    if ! az provider register --namespace "$ns" --wait --output none; then
+      echo "Could not register ${ns}. You need Contributor or Owner on the subscription."
+      exit 1
+    fi
+  fi
+done
 
 banner "Does ${LOCATION} offer the Flex Consumption plan?"
 if [[ "${SKIP_FLEX_CHECK:-0}" != "1" ]]; then
