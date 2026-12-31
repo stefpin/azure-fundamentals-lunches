@@ -46,20 +46,22 @@ source ../common/config.sh
 source lab.env
 ```
 
-- Buat titik awalnya — butuh sekitar 2 menit:
+- Buat titik awalnya — butuh sekitar 2 menit, sedikit lebih lama untuk pertama kali:
 
 ```bash
 bash setup.sh
 ```
 
-`setup.sh` pertama-tama memeriksa apakah region Anda menyediakan plan **Flex Consumption**, karena tidak semua region
-menyediakannya. Southeast Asia, region default kursus ini, menyediakannya saat tulisan ini dibuat. Jika Anda memakai
-Indonesia Central atau region lain yang tidak ada di daftar, skrip akan berhenti dan menampilkan region yang
-menyediakannya; pilih salah satunya (misalnya `export LOCATION=eastasia`), jalankan `source` untuk kedua file itu lagi,
-lalu jalankan ulang `setup.sh`. Tidak ada jalan mundur ke plan Consumption yang lebih lama: plan itu sudah legacy, dan
-versi Linux-nya, satu-satunya yang bisa menjalankan Python, sedang dipensiunkan. Setelah itu, skrip membuat resource
-group (*grup sumber daya*), sebuah storage account (*akun penyimpanan*) dengan queue kosong bernama `orders`, sebuah
-workspace Log Analytics untuk Application Insights, dan memasang extension `logic` untuk Azure CLI.
+`setup.sh` pertama-tama mendaftarkan layanan Azure yang dipakai lab ini, cukup sekali per subscription. (Flex
+Consumption meminta `Microsoft.App`, bahkan tanpa virtual network.) Lalu skrip memeriksa apakah region Anda menyediakan
+plan **Flex Consumption**, karena tidak semua region menyediakannya. Southeast Asia, region default kursus ini,
+menyediakannya saat tulisan ini dibuat. Jika Anda memakai Indonesia Central atau region lain yang tidak ada di daftar,
+skrip akan berhenti dan menampilkan region yang menyediakannya; pilih salah satunya (misalnya `export
+LOCATION=eastasia`), jalankan `source` untuk kedua file itu lagi, lalu jalankan ulang `setup.sh`. Tidak ada jalan mundur
+ke plan Consumption yang lebih lama: plan itu sudah legacy, dan versi Linux-nya, satu-satunya yang bisa menjalankan
+Python, sedang dipensiunkan. Setelah itu, skrip membuat resource group (*grup sumber daya*), sebuah storage account
+(*akun penyimpanan*) dengan queue kosong bernama `orders`, sebuah workspace Log Analytics untuk Application Insights,
+dan memasang extension `logic` untuk Azure CLI.
 
 > [!IMPORTANT]
 > Semua yang ada di sini nyaris gratis: Flex Consumption hanya menagih selama function berjalan (dengan jatah gratis
@@ -120,8 +122,9 @@ az functionapp create \
 
 `--instance-memory 2048` memilih ukuran instance default (pilihan lainnya adalah 512 MB dan 4.096 MB).
 `--maximum-instance-count 10` membatasi seberapa jauh aplikasi bisa scale out, yang melindungi anggaran Anda dan semua
-sistem di hilirnya. Tidak ada always-ready instance, jadi aplikasi menyusut ke nol saat menganggur dan Anda hanya
-membayar selama ia berjalan.
+sistem di hilirnya. Batas ini juga menjaga Anda tetap di dalam kuota subscription Azure Free Trial yang lebih kecil,
+yaitu 15 core per region untuk Flex Consumption. Tidak ada always-ready instance, jadi aplikasi menyusut ke nol saat
+menganggur dan Anda hanya membayar selama ia berjalan.
 
 Lihat pengaturan yang ditulis oleh CLI:
 
@@ -274,7 +277,7 @@ az rest --method get --url "https://management.azure.com${LOGIC_ID}/runs?api-ver
 > JSON).
 
 > [!NOTE]
-> Extension `az logic` ditandai experimental oleh Microsoft. Jika `az logic workflow create` berperilaku aneh, buat
+> `az logic` adalah extension Azure CLI. Jika `az logic workflow create` berperilaku aneh, buat
 > workflow-nya di designer portal seperti dijelaskan di tip tadi; `verify.sh` tidak peduli bagaimana Anda membangunnya.
 
 > ✅ **Pemeriksaan:** statusnya `Enabled`, run terbaru menunjukkan `Succeeded`, dan mengintip queue (Tugas 5)
@@ -354,6 +357,8 @@ workflow yang berisi function key, juga dihapus. Penghapusan masih berlanjut di 
 |---|---|---|
 | `setup.sh` mengatakan Flex Consumption tidak tersedia di region Anda | Tidak semua region punya plan Flex Consumption | `export LOCATION=<a listed region>`, jalankan `source` untuk kedua file lagi, lalu jalankan `setup.sh` |
 | `The storage account named stnusaorders… is already taken.` | Nama storage account bersifat global | `export LAB14_ST="stnusaorders${SUFFIX}2"`, `source lab.env`, jalankan `setup.sh` |
+| `az functionapp create` mengeluhkan `Microsoft.App` atau pendaftaran yang belum ada | Layanannya belum terdaftar di subscription Anda | Jalankan `setup.sh` lagi; skrip ini memerlukan Contributor atau Owner di subscription |
+| `ServerFarmCreationNotAllowed` di Tugas 2 | Sebagian subscription baru belum boleh membuat hosting plan | Buka support request di portal (*Help + support*); tidak ada skrip yang bisa mencabut batas ini |
 | `az functionapp create` gagal karena nama function app sudah dipakai | Nama function app juga bersifat global | `export LAB14_FUNC="func-nusa-${SUFFIX}2"`, `source lab.env`, ulangi Tugas 2 |
 | `HTTP 500` tepat setelah Tugas 3 | Role assignment yang baru belum berlaku | Tunggu 2–5 menit lalu coba lagi |
 | `HTTP 401` | Header `x-functions-key` tidak ada atau berisi key lama | Jalankan ulang baris `FUNC_KEY=$(...)` dari Tugas 5 |
@@ -403,4 +408,4 @@ Lalu jalankan `bash verify.sh`. Buntu? Intip `solution.sh` atau beralih ke mode 
 
 ⬅️ [Bacaan Makan Siang 14](../../lunches/14-serverless/README.id.md) · 🏠 [Semua lab](../README.id.md) · 🏠 [Beranda kursus](../../README.id.md)
 
-<sub>Terakhir divalidasi: Oktober 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
