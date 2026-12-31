@@ -2,6 +2,8 @@
 
 🇮🇩 [Baca dalam Bahasa Indonesia](README.id.md)
 
+▶️ **Video lesson:** [Watch Lunch 14 on YouTube (20 min)](https://youtu.be/M7xVXOuZkVk) · also in [Bahasa Indonesia](https://youtu.be/VEPK4gz4-T0)
+
 > **Track:** Core month · **Level:** Basic · **Part 3:** Platform services and data
 > **Time:** 60 minutes · **Prerequisite lunches:** 02, 07, 10 (13 helps)
 > **AZ-900 skill area:** Describe Azure architecture and services
@@ -30,7 +32,7 @@ By the end of this lunch you will be able to:
 
 ## 🏪 Meanwhile at Nusantara Retail
 
-The storefront now runs on App Service, and Harbolnas is coming. Dewi has been reading last year's incident notes. When
+The storefront itself runs well by now, and Harbolnas is coming. Dewi has been reading last year's incident notes. When
 a shopper clicks *Pay*, the storefront does everything inside that one request: it saves the order, emails the
 warehouse, adds loyalty points and books a courier. On 12.12 last year the courier's API slowed down, so every checkout
 slowed down with it, and some shoppers gave up.
@@ -62,22 +64,23 @@ On the shared-responsibility slider from Lunch 02, serverless sits even further 
 app you still choose a plan and an instance count; with a serverless function you mostly don't.
 
 The trade-offs are real, and it pays to know them before 12.12. A function that has scaled to zero needs a moment to
-start when the next event arrives; that delay is a **cold start**. Executions have time limits, and an HTTP-triggered
-function must answer within 230 seconds, however long the plan's timeout is. Instances come and go, so code must be
-**stateless**: anything worth keeping goes to storage, a queue or a database. And pay-per-execution is cheap for bursty
-work but can cost more than a fixed plan for traffic that never stops.
+start when the next event arrives; that delay is a **cold start**. Executions have time limits (30 minutes by default on
+Flex Consumption, and you can raise it), and an HTTP-triggered function must answer within 230 seconds, however long the
+plan's timeout is. Instances come and go, so code must be **stateless**: anything worth keeping goes to storage, a queue
+or a database. And pay-per-execution is cheap for bursty work but can cost more than a fixed plan for traffic that never
+stops.
 
 So serverless is not the answer to everything. The storefront itself, busy all day with steady traffic and long user
-sessions, is happier on App Service (Lunch 10). A video-transcoding job that keeps a CPU busy for an hour fits a
-container or a VM better. Serverless shines for the small, spiky, event-shaped jobs that every shop has dozens of:
-validating an order, resizing a photo, sending a receipt, tidying up old files at night.
+sessions, is happier on App Service or Container Apps (Lunches 10 and 13). A video-transcoding job that keeps a CPU busy
+for an hour fits a container or a VM better. Serverless shines for the small, spiky, event-shaped jobs that every shop
+has dozens of: validating an order, resizing a photo, sending a receipt, tidying up old files at night.
 
 ```mermaid
 flowchart LR
   subgraph sources["Something happens"]
     http["HTTP request<br/>checkout sends an order"]
     blob["New blob<br/>product photo uploaded"]
-    timer["Timer<br/>every morning 07:00"]
+    timer["Timer<br/>every morning 07:00<br/>(00:00 in UTC)"]
   end
   subgraph fn["Function app on Flex Consumption"]
     f1["new_order"]
@@ -120,7 +123,14 @@ tells the host to use the app's **managed identity**, and a role assignment deci
 Triggers differ in how events arrive. Some are **pushed**: an HTTP request or an Event Grid event is delivered to your
 function the moment it happens. Others are **pulled**: a Queue storage trigger polls the queue, checking less often
 while it stays empty. On Flex Consumption, the Blob storage trigger uses Event Grid as its source, so new files arrive
-as pushed events instead of being discovered by scanning a container.
+as pushed events instead of being discovered by scanning a container. When such a function fails, the Functions host
+retries it, five times by default, and then leaves a note in a queue called `webjobs-blobtrigger-poison`. A function
+with an **Event Grid trigger** leaves the retries to Event Grid (section 5).
+
+One trap with the **timer** trigger: its clock runs in UTC, and on Flex Consumption you can't give it another time zone.
+For 07:00 in Jakarta you write `0 0 0 * * *`, because that is midnight in UTC. (The expression has six fields. It starts
+with seconds, one field more than the cron schedule in Lunch 13.) Write `0 0 7 * * *`, and the report arrives at two in
+the afternoon.
 
 HTTP functions also have an **authorization level**. *Anonymous* lets anyone call; *function* requires a **function
 key**, a shared secret sent in the `x-functions-key` header or the `code` query parameter; *admin* requires the master
@@ -131,11 +141,11 @@ Functions are grouped into a **function app**, the unit you deploy, configure an
 app share its settings, its hosting plan and its runtime version. Every function app also needs a **storage account**
 for its own bookkeeping: keys, trigger checkpoints and, in the newest plan, the deployment package itself.
 
-You can write functions in **C#**, **JavaScript and TypeScript**, **Python**, **Java** and **PowerShell**, and *custom
-handlers* let other languages join in. For C#, use the *isolated worker model*: support for the older in-process model
-ends on November 10, 2026. Developers run the same Functions host on their laptops with Azure Functions Core Tools
-(`func start`) or VS Code; local settings live in a `local.settings.json` file that is never deployed and never
-belongs in Git.
+You can write functions in **C#**, **JavaScript and TypeScript**, **Python**, **Java**, **PowerShell** and, on Flex
+Consumption, **Go**; *custom handlers* let other languages join in. For C#, use the *isolated worker model*: support for
+the older in-process model ended on November 10, 2026. Developers run the same Functions host on their laptops with
+Azure Functions Core Tools (`func start`) or VS Code; local settings live in a `local.settings.json` file that is never
+deployed and never belongs in Git.
 
 When a job has several steps that must survive restarts, such as *reserve stock, charge the card, book the courier,
 wait for the warehouse to confirm*, look at **Durable Functions**. An *orchestrator function* describes the steps in
@@ -155,16 +165,19 @@ The code is the same everywhere; the **hosting plan** decides how it scales, wha
 | **Consumption** (legacy) | Event-driven; Windows today, Linux version retiring | Yes | No virtual network integration | Executions and compute time | Existing Windows apps only |
 
 **Flex Consumption** is Microsoft's recommended plan for new serverless apps. It runs on Linux and lets you choose the
-instance memory (512 MB, 2,048 MB or 4,096 MB) and a **maximum instance count** that caps how far it scales, which
-protects both your budget and whatever the function writes to. It scales to zero when idle. For latency-sensitive HTTP
-functions you can keep one or more **always-ready instances** warm, at a baseline cost. Two limits to know: one
-function app per Flex Consumption plan, and no deployment slots.
+instance memory (512 MB, 2,048 MB or 4,096 MB) and a **maximum instance count** that caps how far each group of
+functions scales, which protects both your budget and whatever the functions write to; always-ready instances come on
+top of it. It scales to zero when idle. For latency-sensitive HTTP functions you can keep one or more **always-ready
+instances** warm, at a baseline cost. Two limits to know: one function app per Flex Consumption plan, and no deployment
+slots. If your code needs extra operating-system packages, a custom container image is available in preview.
 
 How does pay-per-execution add up? Billing counts the memory of each instance multiplied by the time it spends running
 your code, in **GB-seconds**, plus the number of executions; each execution counts for at least one second. Suppose the
 thumbnail function runs 300 times a night, one after another, for two seconds each on 2,048 MB instances: that's
-300 × 2 s × 2 GB = 1,200 GB-seconds and 300 executions, and nothing at all for the other 23 hours. Put your own numbers into the pricing
-calculator; the monthly free grant often covers small workloads completely.
+300 × 2 s × 2 GB = 1,200 GB-seconds and 300 executions, and nothing at all for the other 23 hours. Thirty such nights
+are 36,000 GB-seconds and 9,000 executions. At the time of writing, the monthly free grant for a pay-as-you-go
+subscription is 100,000 GB-seconds and 250,000 executions, so the compute for these thumbnails costs nothing. Put your
+own numbers into the pricing calculator.
 
 Cold starts deserve a plan rather than a panic. Keep the deployment package small, import heavy libraries only where
 they're needed, and measure the first-request latency after a quiet period. If it matters, for checkout for example,
@@ -196,7 +209,10 @@ duration of each step, so you can see exactly where a run failed and resubmit it
 each action has a **retry policy** for temporary failures, and a *run after* setting lets a step run only when an
 earlier step failed or timed out, for example to email the on-call engineer instead of failing silently.
 
-Logic Apps comes in two resource types:
+A workflow's clock is friendlier than a function's timer: the **Recurrence** trigger has a time zone setting. Give it a
+start time and choose Jakarta's zone, and 07:00 means 07:00 in Jakarta. Without a time zone it counts in UTC.
+
+Logic Apps comes in two main resource types:
 
 | | Consumption | Standard |
 |---|---|---|
@@ -206,15 +222,23 @@ Logic Apps comes in two resource types:
 | **Networking** | Shared, multitenant network | Virtual network integration and private endpoints |
 | **Good for** | Getting started, low or spiky volume | Higher volume, private networks, local development |
 
+A third option, **Logic Apps Automation**, is in public preview at the time of writing (December 2026). It is built for
+AI-driven processes whose next step changes every time. For a fixed, predictable job such as a morning stock report,
+Microsoft recommends Consumption or Standard.
+
 How do you choose between Logic Apps and Functions? Both are serverless, and they work well together:
 
 | | Azure Functions | Azure Logic Apps |
 |---|---|---|
 | **Style** | Code first: C#, Python, JavaScript and more | Designer first, low code; JSON under the hood |
 | **Strongest at** | Custom logic, data processing, high-volume event handling | Orchestrating steps across many systems with connectors |
-| **Connecting to things** | Triggers and bindings for Azure services, SDKs for the rest | 1,400+ connectors, including Office 365, SAP, Salesforce and SFTP |
+| **Connecting to things** | Triggers and bindings for Azure services; since November 2026 also managed connectors, used from code (.NET, Python, Node.js) | 1,400+ connectors, including Office 365, SAP, Salesforce and SFTP, placed as blocks |
 | **Long-running state** | Durable Functions | Built in: stateful workflows with run history |
 | **Nusantara example** | Validate an order, resize a photo | Morning stock report by email, an approval for large orders |
+
+Both can now reach the same connectors, so the question is no longer *who has a connector for this?* It is *who builds
+it, and who has to read it later?* No developer, and a process that finance must be able to follow: Logic Apps. Custom
+logic in the middle: Functions.
 
 A workflow can call a function for the code-heavy step, and a function can start a workflow. For business users who
 want to automate their own tasks in Microsoft 365, **Power Automate** uses the same connector ecosystem without any
@@ -230,7 +254,7 @@ expected to process: *here is order JKT-1001; please ship it*. The sender relies
 | Service | Model | Best for | Key features | Nusantara example |
 |---|---|---|---|---|
 | **Event Grid** | Pushes events to subscribers | Reacting to changes in Azure resources and your own apps | Filters by event type and subject, built-in events from Azure services, retries and dead-lettering, HTTP and MQTT | "A product photo was uploaded" → thumbnail function |
-| **Storage queues** | Simple queue that consumers poll | A cheap, simple backlog of work between components | Messages up to 64 KB, very large capacity, part of a storage account | "Order JKT-1001 placed" → order processor |
+| **Storage queues** | Simple queue that consumers poll | A cheap, simple backlog of work between components | Messages up to 64 KB, very large capacity, part of a storage account; a message expires after seven days unless you set another time | "Order JKT-1001 placed" → order processor |
 | **Service Bus** | Enterprise message broker: queues and topics | Business transactions that must not be lost, duplicated or reordered | First-in-first-out with sessions, duplicate detection, transactions, dead-letter queue, topics with subscriptions | Payment and stock reservation for each order |
 | **Event Hubs** | Partitioned stream that consumers read at their own pace | Millions of events per second: telemetry and analytics | Partitions, consumer groups, a Kafka-compatible endpoint, Capture to storage | Clickstream from the storefront, telemetry from 40 stores' tills |
 
@@ -243,12 +267,13 @@ flowchart TD
   q -->|"No, simple and cheap is fine"| sq["Storage queue"]
 ```
 
-Event Grid has a vocabulary of its own. A **topic** is where events are published: a *system topic* carries events
-from an Azure service, such as a storage account's *blob created* events, and a *custom topic* carries your own apps'
-events. An **event subscription** routes matching events to a **handler**: a function, a webhook, a queue, Event Hubs
-and others. Filters on the event type or subject keep handlers quiet, for example only for files ending in `.jpg` in
-the `product-images` container. If a handler fails, Event Grid retries with growing pauses, and it can **dead-letter**
-undeliverable events to a storage container so that nothing disappears silently.
+Event Grid has a vocabulary of its own. A **topic** is where events are published: a *system topic* carries events from
+an Azure service, such as a storage account's *blob created* events, and a *custom topic* carries your own apps' events.
+An **event subscription** routes matching events to a **handler**: a function, a webhook, a queue, Event Hubs and
+others. Filters on the event type or subject keep handlers quiet, for example only for files ending in `.jpg` in the
+`product-images` container. If a handler fails, Event Grid retries with growing pauses, from ten seconds to several
+hours, for up to 24 hours. Then it drops the event, unless you have switched on **dead-lettering**: in that case the
+event goes to a storage container, where someone can read it. Dead-lettering is off by default.
 
 The services are often combined rather than chosen once for everything. Nusantara Retail could use Event Grid to say
 *a photo arrived*, a Storage queue for new orders today, Service Bus for payments later, and Event Hubs for the
@@ -259,23 +284,27 @@ clickstream that marketing wants to analyse.
 Here is how today's ideas answer the three problems from the story.
 
 **Checkout that doesn't wait.** The storefront sends each order to an HTTP-triggered function, `new_order`, which
-validates it, drops it into the `orders` queue and answers at once. A second function, triggered by that queue, does
-the slow work: email the warehouse, add loyalty points, book the courier. If the courier's API is slow on 12.12, the
-queue simply grows for a while and shoppers don't notice. If one order keeps failing, the queue trigger retries it
-(five attempts by default) and then moves it to a *poison* queue, where someone can inspect it instead of losing it.
+validates it, drops it into the `orders` queue and answers at once. A second function, triggered by that queue, does the
+slow work: email the warehouse, add loyalty points, book the courier. If the courier's API is slow on 12.12, the queue
+simply grows for a while and shoppers don't notice. If one order keeps failing, the queue trigger retries it (five
+attempts by default) and then moves it to a *poison* queue, where someone can inspect it. Somebody has to look, though:
+by default a message in a Storage queue expires after seven days, and that includes the poison queue.
 
-**Thumbnails without an idle VM.** Product photos land in Blob storage. Event Grid publishes a *blob created* event,
-and a thumbnail function on Flex Consumption runs once per photo. When marketing uploads three hundred photos at once,
-the platform adds instances for a few minutes; afterwards it scales back to zero, and the bill stops with it. The
-resize VM can be deleted.
+**Thumbnails without an idle VM.** Product photos land in Blob storage. Event Grid publishes a *blob created* event, and
+a thumbnail function with an Event Grid trigger, on Flex Consumption, runs for each photo. When marketing uploads three
+hundred photos at once, the platform adds instances for a few minutes; afterwards it scales back to zero, and the bill
+stops with it. Dead-lettering is switched on, so a broken photo ends up in a container instead of vanishing. The resize
+VM can be deleted.
 
-**A report without a developer.** A Consumption Logic App with a 07:00 recurrence trigger calls a small stock-report
-function over HTTP, checks a condition (*any product below ten units?*) and uses the Office 365 Outlook and Teams
-connectors to tell the store managers. Finance can read the run history themselves.
+**A report without a developer.** A Consumption Logic App with a recurrence trigger, set to 07:00 in Jakarta's time
+zone, calls a small stock-report function over HTTP, checks a condition (*any product below ten units?*) and uses the
+Office 365 Outlook and Teams connectors to tell the store managers. Finance can read the run history themselves.
 
-Two habits make this design trustworthy. Connections use **managed identities** instead of keys wherever possible
-(Lunch 15 goes deeper). And every consumer is written to be safe when the same message arrives twice, because queues
-and events deliver **at least once**. In practice that means an occasional duplicate, never a silent loss.
+Two habits make this design trustworthy. Connections use **managed identities** instead of keys wherever possible (Lunch
+15 goes deeper). And every consumer is written to be safe when the same message arrives twice, because queues and events
+deliver **at least once**. In practice that means an occasional duplicate. But *at least once* has an end date: Event
+Grid gives up after 24 hours, and a queue message expires after seven days. So switch on dead-lettering, and set an
+alert on the poison queue.
 
 > [!NOTE]
 > **Pause and think:** the storefront now shows *"Thank you for your order"* before the warehouse has even seen it.
@@ -297,7 +326,7 @@ What to watch for:
 
 - An uploaded photo becomes a small event; the function, not the event, does the work and writes the thumbnail.
 - The instance counter climbs during the burst and falls back to zero afterwards, and so does the bill.
-- A failing event isn't lost: it is retried, then dead-lettered for someone to inspect.
+- A failing event is retried, then dead-lettered, because Dewi switched that on, and an alert asks her to look.
 - The Logic App lights up one step at a time, exactly as its run history records it.
 
 ## ✅ Knowledge check (≈5 minutes)
@@ -314,9 +343,9 @@ What to watch for:
    timing out, even though the plan allows long executions. Why, and what's a better design?
    <details><summary>Show answer</summary>
 
-   An HTTP-triggered function must respond within 230 seconds, whatever the plan's timeout. Accept the request, put the
-   work on a queue (or start a Durable Functions orchestration), return at once, and let the caller fetch the report
-   when it's ready.
+   An HTTP-triggered function must respond within 230 seconds, whatever the plan's timeout. After that the caller gets
+   an error, even though the function keeps working. Accept the request, put the work on a queue (or start a Durable
+   Functions orchestration), return at once, and let the caller fetch the report when it's ready.
 
    </details>
 3. Payment messages must be processed in order for each customer, never twice, and the charge and the stock update must
@@ -333,7 +362,8 @@ What to watch for:
    <details><summary>Show answer</summary>
 
    A Consumption Logic App: a Recurrence trigger, an HTTP action or a database connector to read stock, a condition,
-   and the Office 365 Outlook and Teams connectors. It's built in the designer and billed per action.
+   and the Office 365 Outlook and Teams connectors. It's built in the designer and billed per action. Set the trigger's
+   time zone, or the morning check runs on UTC.
 
    </details>
 5. A queue-triggered function crashes on one malformed order message, again and again. What happens to that message?
@@ -341,7 +371,7 @@ What to watch for:
 
    The queue trigger retries it; after five failed attempts (the default `maxDequeueCount`), the host moves it to a
    poison queue named after the original queue with `-poison` at the end, so it stops blocking the others and can be
-   inspected.
+   inspected. Look within seven days: after that, by default, it expires.
 
    </details>
 
@@ -356,8 +386,9 @@ What to watch for:
   Consumption is legacy.
 - Logic Apps orchestrates workflows with 1,400+ connectors (Consumption bills per action; Standard is single-tenant
   with many workflows per resource). Functions handle custom code, and the two combine well.
-- Events tell (Event Grid), messages ask (Storage queues, Service Bus) and streams flow (Event Hubs). Choose by ordering,
-  delivery and volume needs, and design consumers for at-least-once delivery.
+- Events tell (Event Grid), messages ask (Storage queues, Service Bus) and streams flow (Event Hubs). Choose by
+  ordering, delivery and volume needs, design consumers for at-least-once delivery, and make sure someone reads what
+  fails.
 
 ## 🗒️ Field notes from Stefanus
 
@@ -384,10 +415,12 @@ every 15 minutes. Then a deleted setting breaks the pipeline, and you use the lo
 - [Microsoft Learn: Azure Functions hosting options](https://learn.microsoft.com/azure/azure-functions/functions-scale) — the full comparison of plans, limits, scaling and cold-start behaviour.
 - [Microsoft Learn: Azure Functions Flex Consumption plan hosting](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan) — instance sizes, always-ready instances, billing and current limitations.
 - [Microsoft Learn: Choose between Azure Event Grid, Event Hubs, and Service Bus](https://learn.microsoft.com/azure/service-bus-messaging/compare-messaging-services) — events versus messages, side by side.
+- [Microsoft Learn: Event Grid message delivery and retry](https://learn.microsoft.com/azure/event-grid/delivery-and-retry) — the retry schedule, and how to switch on dead-lettering.
+- [Microsoft Learn: Use managed connectors in Azure Functions](https://learn.microsoft.com/azure/azure-functions/functions-connectors-overview) — the Logic Apps connectors, from code.
 - [Microsoft Learn: What is Azure Logic Apps?](https://learn.microsoft.com/azure/logic-apps/logic-apps-overview) — workflows, connectors, and Consumption versus Standard.
 
 ---
 
 ⬅️ [Lunch 13 · Containers (Basic): Container Registry, Container Instances and Container Apps](../13-containers-basic/README.md) · 🏠 [Course home](../../README.md) · [Lunch 15 · Security Essentials: Defense in Depth, Key Vault and Defender for Cloud](../15-security-essentials/README.md) ➡️
 
-<sub>Last validated: October 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
+<sub>Last validated: December 2026 · Spotted something out of date? [Open an issue](../../CONTRIBUTING.md).</sub>
