@@ -22,13 +22,13 @@ fi
 mkdir -p /etc/nusa
 cat > "$CONFIG" <<EOF
 {
-  "Storefront": {
-    "Name": "Nusantara Retail storefront",
+  "ArchiveReport": {
+    "Name": "Nusantara Retail archive report",
     "Environment": "lab"
   },
   "KeyVault": {
     "VaultUri": "https://${VAULT}.vault.azure.net/",
-    "OrdersConnectionSecretName": "sql-connection"
+    "ArchiveConnectionSecretName": "sql-connection"
   }
 }
 EOF
