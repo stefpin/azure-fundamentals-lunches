@@ -1,7 +1,7 @@
 #cloud-config
 # -----------------------------------------------------------------------------
-# Lab 15 · the "before" state of Nusantara Retail's storefront app server.
-# The orders database password sits in plain text in /etc/nusa/appsettings.json,
+# Lab 15 · the "before" state of the server behind Nusantara Retail's archive report.
+# The password of the order archive sits in plain text in /etc/nusa/appsettings.json,
 # readable by every user on the machine. That is the problem the lab fixes.
 #
 # The password is a throwaway value generated at first boot: it is not stored in
@@ -14,12 +14,12 @@ runcmd:
     PW=$(openssl rand -base64 18)
     cat > /etc/nusa/appsettings.json <<EOF
     {
-      "Storefront": {
-        "Name": "Nusantara Retail storefront",
+      "ArchiveReport": {
+        "Name": "Nusantara Retail archive report",
         "Environment": "lab"
       },
       "ConnectionStrings": {
-        "Orders": "Server=tcp:sql-nusa-orders.database.windows.net,1433;Database=orders;User ID=storefront;Password=${PW};Encrypt=True;"
+        "Archive": "Server=tcp:sql-nusa-archive.database.windows.net,1433;Database=archive;User ID=archivereport;Password=${PW};Encrypt=True;"
       }
     }
     EOF
