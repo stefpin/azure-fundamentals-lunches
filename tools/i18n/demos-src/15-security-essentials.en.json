@@ -10,7 +10,7 @@
   "steps": [
     {
       "title": "A password in a zip file",
-      "text": "Rizky zipped the storefront project to share it, and inside was appsettings.json with the orders database password in plain text. On the left are the layers that guard Nusantara Retail's data; on the right is the app server that needs that password. Two questions today: how many independent walls stand between an attacker and the data, and how can the app get its secret without a file?"
+      "text": "Rizky zipped the archive-report project to share it, and inside was appsettings.json with the password of the order archive in plain text. On the left are the layers that guard Nusantara Retail's data; on the right is the app server that needs that password. Two questions today: how many independent walls stand between an attacker and the data, and how can the app get its secret without a file?"
     },
     {
       "title": "Seven layers, one goal",
@@ -46,14 +46,14 @@
     },
     {
       "title": "Assume breach: encrypt the data",
-      "text": "Now suppose every outer layer failed and a copy of a database backup leaked. Azure encrypts data at rest by default with platform-managed keys, and you can use your own keys from Key Vault for extra control. Without the keys, the copy is unreadable noise. Assume breach means planning for a layer to fail, so that the next one still holds.",
+      "text": "Now suppose every outer layer failed and someone copied the disk with the database files. Azure encrypts data at rest by default with platform-managed keys, and you can use your own keys from Key Vault for extra control. Without the keys, the copy is unreadable noise. Assume breach means planning for a layer to fail. One thing encryption can't stop: someone who signs in with a valid password.",
       "set": {
-        "t-attack": "attack 5: a leaked backup"
+        "t-attack": "attack 5: a copied disk"
       }
     },
     {
       "title": "The app still needs a secret",
-      "text": "Now the right-hand side. The storefront app on vm-app-1 reads its connection string from a file, so anyone who can read the file, a backup or the Git history has the password. We move the secret into Azure Key Vault, which uses the Azure RBAC permission model. But how does the app prove who it is without another password?"
+      "text": "Now the right-hand side. The archive report on vm-app-1 reads its connection string from a file, so anyone who can read the file, a backup or the Git history has the password. We move the secret into Azure Key Vault, which uses the Azure RBAC permission model. But how does the app prove who it is without another password?"
     },
     {
       "title": "A managed identity asks for a token",
@@ -78,7 +78,7 @@
     },
     {
       "title": "Second try: 200 OK",
-      "text": "A few minutes later the same request succeeds: Key Vault returns 200 OK and the secret value. The app keeps it in memory, and the config file now holds only the vault address and the secret's name. Rotating the password later means updating one secret in one place, and every read can be logged once you turn on the vault's diagnostic settings.",
+      "text": "A few minutes later the same request succeeds: Key Vault returns 200 OK and the secret value. The app keeps it in memory, and the config file now holds only the vault address and the secret's name. Rotating the password later takes two steps: change it in the database, then store the new value here as a new version. Every read can be logged once you turn on the vault's diagnostic settings.",
       "set": {
         "t-kv-status": "200 OK, secret returned",
         "t-config": "vault URI + secret name"
@@ -123,7 +123,7 @@
     "Microsoft Entra ID",
     "issues the token",
     "vm-app-1",
-    "storefront app",
+    "archive report",
     "identity: none yet",
     "kv-nusa",
     "secret: sql-connection",
