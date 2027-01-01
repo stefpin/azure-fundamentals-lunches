@@ -81,7 +81,7 @@ exists="$(az_q keyvault secret list --vault-name "$KV_NAME" \
 if [[ "${exists:-0}" == "0" ]]; then
   # The password in the VM's file must be treated as leaked, so the vault gets a NEW one.
   NEW_PW="$(openssl rand -base64 18)"
-  CONN="Server=tcp:sql-nusa-orders.database.windows.net,1433;Database=orders;User ID=storefront;Password=${NEW_PW};Encrypt=True;"
+  CONN="Server=tcp:sql-nusa-archive.database.windows.net,1433;Database=archive;User ID=archivereport;Password=${NEW_PW};Encrypt=True;"
   az keyvault secret set --vault-name "$KV_NAME" --name "$SECRET_NAME" --value "$CONN" --output none
   unset NEW_PW CONN
   info "Stored secret '${SECRET_NAME}' (value not shown)."
