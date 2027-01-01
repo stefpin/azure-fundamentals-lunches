@@ -4,11 +4,12 @@
 #   * resource group rg-lunch15-<suffix>
 #   * virtual network vnet-nusa-app (10.15.0.0/16) with subnet snet-app (10.15.1.0/24)
 #       - network security group nsg-app: default rules only, nothing exposed
-#       - a service endpoint for Microsoft.KeyVault, so the VM can reach Key Vault
-#         over the Azure backbone although it has no public IP and the subnet has
-#         no outbound internet access
+#       - private: default outbound internet access is switched off
+#       - two free service endpoints: Microsoft.KeyVault, so the VM can reach the vault
+#         over the Azure backbone, and Microsoft.Storage, so Run Command has a path to
+#         hand its output back
 #   * vm-app-1: a small Ubuntu VM without a public IP. Its config file
-#     /etc/nusa/appsettings.json holds the orders database password in plain
+#     /etc/nusa/appsettings.json holds the password of the order archive in plain
 #     text — the problem you fix in this lab.
 # Safe to run again: existing resources are left as they are.
 #   bash setup.sh
@@ -24,7 +25,7 @@ SUBNET="snet-app"
 NSG="nsg-app"
 VM="vm-app-1"
 
-banner "Lab 15 setup: Nusantara Retail's storefront app server"
+banner "Lab 15 setup: the server behind Nusantara Retail's archive report"
 ensure_rg "$RG" 15
 info "Resource group: ${RG} (${LOCATION})"
 
@@ -41,10 +42,11 @@ if ! az network vnet show --resource-group "$RG" --name "$VNET" --output none 2>
     --output none
 fi
 
-info "Attaching ${NSG} and a Microsoft.KeyVault service endpoint to ${SUBNET}..."
+info "Making ${SUBNET} private, with ${NSG} and service endpoints for Key Vault and Storage..."
 az network vnet subnet update --resource-group "$RG" --vnet-name "$VNET" --name "$SUBNET" \
   --network-security-group "$NSG" \
-  --service-endpoints Microsoft.KeyVault \
+  --default-outbound-access false \
+  --service-endpoints Microsoft.KeyVault Microsoft.Storage \
   --output none
 
 if az vm show --resource-group "$RG" --name "$VM" --output none 2>/dev/null; then
