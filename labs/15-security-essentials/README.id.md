@@ -9,12 +9,12 @@
 
 ## 🎯 Yang akan Anda bangun
 
-Server aplikasi toko online Nusantara Retail menyimpan kata sandi database pesanan dalam teks biasa di
-`/etc/nusa/appsettings.json`. Anda akan memindahkan secret itu ke **Azure Key Vault** (dengan RBAC permission model),
-memberi server tersebut **system-assigned managed identity**, lalu membuktikan — dari dalam VM — bahwa identitas itu
-ditolak dengan **403** sampai Anda memberinya peran **Key Vault Secrets User**, dan setelah itu berhasil membaca secret
-dengan **200 OK**. Terakhir, Anda menghapus kata sandi dari file dan meninjau **secure score** Anda di Microsoft
-Defender for Cloud.
+Di balik laporan arsip Nusantara Retail ada satu server kecil, `vm-app-1`. Server itu menyimpan kata sandi arsip
+pesanan, database berisi pesanan lama selama sepuluh tahun, dalam teks biasa di `/etc/nusa/appsettings.json`. Anda akan
+memindahkan secret itu ke **Azure Key Vault** (dengan RBAC permission model), memberi server tersebut **system-assigned
+managed identity**, lalu membuktikan — dari dalam VM — bahwa identitas itu ditolak dengan **403** sampai Anda memberinya
+peran **Key Vault Secrets User**, dan setelah itu berhasil membaca secret dengan **200 OK**. Terakhir, Anda menghapus
+kata sandi dari file dan meninjau **secure score** Anda di Microsoft Defender for Cloud.
 
 ```mermaid
 flowchart LR
@@ -36,6 +36,8 @@ flowchart LR
 - Masuk dengan **akun pengguna** (user account) — skrip-skrip lab mencari object ID Anda sendiri untuk memberi Anda
   peran Key Vault.
 - **Azure Cloud Shell (Bash)** — buka [shell.azure.com](https://shell.azure.com). Tidak ada yang perlu dipasang.
+  (Di komputer Anda sendiri, pakai Azure CLI 2.90 atau yang lebih baru: versi lama berbicara dengan Key Vault lewat
+  versi API yang pensiun pada 27 Februari 2027.)
 - Ambil file lab dan muat pengaturan bersama:
 
 ```bash
@@ -52,9 +54,10 @@ KV_NAME="kv-nusa-${SUFFIX}"
 bash setup.sh
 ```
 
-`setup.sh` membuat virtual network yang subnet-nya **tidak punya akses internet keluar** (outbound), dan VM-nya **tanpa
-IP publik**. Agar VM tetap bisa menjangkau Key Vault, subnet itu diberi **service endpoint** untuk `Microsoft.KeyVault`:
-lalu lintas ke Key Vault berjalan melalui jaringan tulang punggung (backbone) milik Azure. Anda mengelola VM hanya
+`setup.sh` membuat virtual network dengan **subnet privat** (tanpa akses internet keluar) dan VM **tanpa IP publik**.
+Agar VM tetap bisa menjangkau yang dibutuhkannya, subnet itu diberi dua **service endpoint**, yang gratis:
+`Microsoft.KeyVault` untuk vault, dan `Microsoft.Storage`, supaya Run Command punya jalan untuk mengembalikan
+output-nya. Lalu lintas itu berjalan melalui jaringan tulang punggung (backbone) milik Azure. Anda mengelola VM hanya
 melalui **Run Command**, sehingga tidak ada port SSH yang terbuka.
 
 > [!IMPORTANT]
@@ -140,14 +143,14 @@ az role assignment create --assignee-object-id "$ME" --assignee-principal-type U
   --role "Key Vault Secrets Officer" --scope "$KV_ID" --output none
 ```
 
-Sekarang simpan connection string untuk database pesanan. Karena kata sandi lama dianggap sudah bocor, buat kata sandi
+Sekarang simpan connection string untuk arsip pesanan. Karena kata sandi lama dianggap sudah bocor, buat kata sandi
 yang **baru**. (Di dunia nyata, Anda akan menggantinya di database terlebih dahulu; lab ini tidak memiliki database
 sungguhan.)
 
 ```bash
 NEW_PW="$(openssl rand -base64 18)"
 az keyvault secret set --vault-name "$KV_NAME" --name sql-connection \
-  --value "Server=tcp:sql-nusa-orders.database.windows.net,1433;Database=orders;User ID=storefront;Password=${NEW_PW};Encrypt=True;" \
+  --value "Server=tcp:sql-nusa-archive.database.windows.net,1433;Database=archive;User ID=archivereport;Password=${NEW_PW};Encrypt=True;" \
   --output none
 unset NEW_PW
 
@@ -254,7 +257,7 @@ done
 > **Lebih suka memakai portal?** Key vault › **Access control (IAM)** › **Add role assignment** › **Key Vault Secrets
 > User** › Assign access to **Managed identity** › **Virtual machine** › `vm-app-1` › **Review + assign**.
 
-> ✅ **Pemeriksaan:** `RESULT: HTTP 200` dan nilai tersamar yang diawali `Server=tcp:sql-nusa-orders...`. VM berhasil
+> ✅ **Pemeriksaan:** `RESULT: HTTP 200` dan nilai tersamar yang diawali `Server=tcp:sql-nusa-archiv...`. VM berhasil
 > membaca secret tanpa memiliki kata sandi apa pun.
 
 ## Tugas 7 · Menghapus kata sandi dari file konfigurasi
@@ -268,10 +271,10 @@ az vm run-command invoke --resource-group "$RG" --name vm-app-1 \
   --query "value[0].message" --output tsv
 ```
 
-Aplikasi toko online sungguhan akan membaca secret saat start-up dengan Azure SDK (`DefaultAzureCredential` otomatis
+Aplikasi sungguhan akan membaca secret saat start-up dengan Azure SDK (`DefaultAzureCredential` otomatis
 memakai managed identity), menyimpannya di memori, lalu mengambil versi baru setelah rotasi.
 
-> ✅ **Pemeriksaan:** file yang baru memiliki bagian `KeyVault` berisi `VaultUri` dan `OrdersConnectionSecretName`, dan
+> ✅ **Pemeriksaan:** file yang baru memiliki bagian `KeyVault` berisi `VaultUri` dan `ArchiveConnectionSecretName`, dan
 > baris terakhirnya berbunyi `RESULT: CONFIG CLEAN`.
 
 ## Tugas 8 · Meninjau secure score dan rekomendasi Anda
@@ -280,11 +283,14 @@ memakai managed identity), menyimpannya di memori, lalu mengambil versi baru set
 benchmark.
 
 1. Di portal, buka **Microsoft Defender for Cloud** › **Overview** dan temukan tile **secure score**.
+   Ini skor klasik. Portal Microsoft Defender menampilkan skor kedua yang berbasis risiko, dan cara hitung keduanya
+   berbeda.
 2. Buka **Recommendations**. Filter berdasarkan resource group Anda, `rg-lunch15-<suffix>`, lalu buka satu rekomendasi
    untuk VM atau key vault. Baca deskripsinya, resource yang terdampak, dan langkah perbaikannya.
 3. Buka **Environment settings** › subscription Anda › **Defender plans**. Perhatikan bahwa foundational CSPM gratis,
    sedangkan paket perlindungan workload (Servers, Storage, Key Vault…) dibayar per resource. **Jangan** mengaktifkan
-   paket berbayar untuk lab ini.
+   paket berbayar untuk lab ini. (Jika subscription Anda sudah mengelola paketnya di portal Microsoft Defender, halaman
+   ini hanya bisa dilihat.)
 
 Anda juga bisa membaca skornya dari CLI:
 
@@ -359,6 +365,7 @@ itu tidak bisa di-purge dan bahwa Azure akan menghapusnya setelah masa retensiny
 | `RESULT: HTTP 401` dengan `AKV10022: Invalid audience` | Token diminta untuk resource yang berbeda | Minta `resource=https://vault.azure.net` (lihat Rusak lalu perbaiki) |
 | `RESULT: NO TOKEN` dan IMDS menjawab `Identity not found` | VM belum punya managed identity, atau identity itu baru diberikan beberapa detik sebelumnya | Kerjakan Tugas 4; tunggu satu menit, lalu coba lagi |
 | `RESULT: HTTP 000` — "the VM could not reach the vault" (VM tidak bisa menjangkau vault) | Tidak ada jalur jaringan: service endpoint hilang, atau Anda membatasi firewall vault | Jalankan lagi `bash setup.sh` (skrip itu menerapkan ulang service endpoint); jika Anda mengubah firewall vault, izinkan `snet-app` |
+| Run Command berjalan, tetapi tidak ada output | VM tidak bisa mengembalikan output-nya: dokumentasi Microsoft meminta akses HTTPS keluar ke Azure | Jalankan lagi `bash setup.sh` (skrip itu menerapkan ulang kedua service endpoint), tunggu dua menit, lalu coba lagi. Masih kosong? Beri `snet-app` sebuah NAT gateway untuk sisa lab ini: Tugas 5 di [Lab 08](../08-networking-basic/README.id.md) menunjukkan caranya. NAT gateway dikenai biaya selama masih ada; `cleanup.sh` menghapusnya bersama resource group |
 | `(Conflict) Run command extension execution is in progress` | Run Command lain masih berjalan di VM | Tunggu sampai selesai, lalu coba lagi — satu skrip dalam satu waktu |
 | `az ad signed-in-user show` gagal | Cloud Shell masuk dengan service principal atau managed identity, bukan dengan akun pengguna | Jalankan `az login` dengan akun pengguna Anda |
 | Defender for Cloud tidak menampilkan rekomendasi untuk resource lab | Penilaian berjalan sesuai jadwal | Kembali lagi nanti — lihat catatan di Tugas 8 |
@@ -366,7 +373,7 @@ itu tidak bisa di-purge dan bahwa Azure akan menghapusnya setelah masa retensiny
 ## 🚀 Tantangan tambahan
 
 - **Kebersihan secret:** beri secret tanggal kedaluwarsa dan content type:
-  `az keyvault secret set-attributes --vault-name "$KV_NAME" --name sql-connection --expires 2027-01-31T00:00:00Z --content-type "text/plain"`.
+  `az keyvault secret set-attributes --vault-name "$KV_NAME" --name sql-connection --expires "$(date -u -d '+90 days' +%Y-%m-%dT%H:%M:%SZ)" --content-type "text/plain"`.
   Lalu rotasikan dengan menetapkan nilai baru, dan tampilkan daftar versinya dengan `az keyvault secret list-versions`.
 - **Kunci jaringannya:** tolak akses publik dan izinkan hanya subnet aplikasi:
   `az keyvault network-rule add --resource-group "$RG" --name "$KV_NAME" --vnet-name vnet-nusa-app --subnet snet-app`,
@@ -404,4 +411,4 @@ Lalu jalankan `bash verify.sh`. Buntu? Intip `solution.sh` atau beralih ke mode 
 
 ⬅️ [Bacaan Makan Siang 15](../../lunches/15-security-essentials/README.id.md) · 🏠 [Semua lab](../README.id.md) · 🏠 [Beranda kursus](../../README.id.md)
 
-<sub>Terakhir divalidasi: Oktober 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
+<sub>Terakhir divalidasi: Desember 2026 · Ada yang tidak berfungsi? [Laporkan masalah lab](../../CONTRIBUTING.md).</sub>
